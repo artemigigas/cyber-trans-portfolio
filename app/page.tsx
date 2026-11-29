@@ -15,6 +15,7 @@ import {
   BookOpen,
   Camera,
   Database,
+  Sparkles,
 } from 'lucide-react';
 import CyberChat from './components/CyberChat';
 
@@ -39,6 +40,13 @@ export default function Home() {
             <a href="#atuacao" className="hover:text-cyber-white transition-colors">
               Eixos de Atuação
             </a>
+            <Link
+              href="/sanitarista"
+              prefetch={false}
+              className="text-cyber-green hover:underline transition-colors"
+            >
+              O que faz um Sanitarista?
+            </Link>
             <a href="#projetos" className="hover:text-cyber-white transition-colors">
               Projetos
             </a>
@@ -140,7 +148,7 @@ export default function Home() {
         )}
 
         {/* EIXOS DE ENTREGA PARA MANDATO & GESTÃO */}
-        <section id="atuacao" className="mb-16 border-t border-gray-800 pt-10">
+        <section id="atuacao" className="mb-12 border-t border-gray-800 pt-10">
           <div className="mb-6">
             <h2 className="text-lg font-bold text-cyber-blue font-mono flex items-center gap-2">
               <Shield size={18} /> EIXOS DE ATUAÇÃO
@@ -195,6 +203,28 @@ export default function Home() {
             <span className="bg-zinc-900 border border-gray-700 text-gray-300 px-2.5 py-1 rounded">React / Next.js / Python</span>
             <span className="bg-zinc-900 border border-gray-700 text-gray-300 px-2.5 py-1 rounded">Fotografia & Edição Audiovisual</span>
           </div>
+        </section>
+
+        {/* BANNER INTERATIVO: O QUE FAZ UM SANITARISTA */}
+        <section className="mb-16 bg-gradient-to-r from-cyber-green/10 via-zinc-950 to-cyber-blue/10 border border-cyber-green/40 p-6 rounded-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-[0_0_20px_rgba(0,255,102,0.08)]">
+          <div>
+            <span className="text-[11px] font-mono uppercase tracking-widest text-cyber-green flex items-center gap-1.5 mb-1">
+              <Sparkles size={13} /> LABORATÓRIO INTERATIVO • DIVULGAÇÃO CIENTÍFICA
+            </span>
+            <h3 className="text-lg md:text-xl font-bold text-cyber-white">
+              Afinal, o que faz um(a) Sanitarista no SUS?
+            </h3>
+            <p className="text-xs md:text-sm text-gray-300 mt-1 max-w-2xl leading-relaxed">
+              Calcule quanto custaria não ter SUS com referências oficiais, explore o raio-x do SUS no seu cotidiano (com card para compartilhar) e teste suas decisões de gestão territorial.
+            </p>
+          </div>
+          <Link
+            href="/sanitarista"
+            prefetch={false}
+            className="shrink-0 bg-cyber-green hover:bg-cyber-green/90 text-black font-bold font-mono px-5 py-3 rounded text-xs md:text-sm flex items-center gap-2 transition-all shadow-[0_0_15px_rgba(0,255,102,0.25)]"
+          >
+            Explorar Simulador <ArrowUpRight size={16} />
+          </Link>
         </section>
 
         {/* PROJETOS & OBSERVATÓRIOS EM PRODUÇÃO */}
@@ -404,11 +434,11 @@ export default function Home() {
               </li>
               <li className="border-l-2 border-cyber-green pl-3">
                 <strong className="text-gray-200 block">Cartilha Municipal LGBTQIA+ (SMS Porto Alegre)</strong>
-                Coautoria de material técnico de acolhimento e cuidado integral para profissionais da rede SUS.
+                Revisão técnica de material de acolhimento e cuidado integral para profissionais da rede SUS.
               </li>
               <li className="border-l-2 border-purple-400 pl-3">
                 <strong className="text-gray-200 block">Jovens Promotores da Saúde & Produção Audiovisual</strong>
-                Coordenação pedagógica, plataforma digital, cobertura fotográfica e operação de transmissões ao vivo.
+                Coordenação digital, co-organização pedagógica, cobertura fotográfica e operação de transmissões ao vivo.
               </li>
             </ul>
           </div>
