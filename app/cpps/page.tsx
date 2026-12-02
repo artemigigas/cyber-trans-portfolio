@@ -440,10 +440,10 @@ const INITIAL_POLICIES: Policy[] = [
     ],
     photos: [
       {
-        title: 'Horto Medicinal Comunitário e Fitoterapia',
+        title: 'Formação em auricoloterapia',
         date: 'Porto Alegre • RS',
         description:
-          'Cultivo compartilhado de plantas medicinais e educação popular em saúde.',
+          'Formação em auriculoterapia e educação popular em saúde.',
         credits: 'Acervo CPPS / SMS POA',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/pics/pics-1.jpg'
@@ -480,10 +480,10 @@ const INITIAL_POLICIES: Policy[] = [
     ],
     photos: [
       {
-        title: 'Grupos de Caminhada e Práticas Corporais',
+        title: 'Formação em Primeiros Socorros',
         date: 'Porto Alegre • RS',
         description:
-          'Promoção da saúde cardiovascular e convivência comunitária na rede municipal.',
+          'Curso de primeiros socorros para profissionais de saúde e educação fisica da rede municipal.',
         credits: 'Academias da Saúde / SMS POA',
         motif: 'river',
         imageUrl: '/cpps/fotos/dants/dants-1.jpg'
@@ -642,10 +642,10 @@ const INITIAL_POLICIES: Policy[] = [
     ],
     photos: [
       {
-        title: 'Pré-Natal do Parceiro nas Unidades de Saúde',
+        title: 'Ação de saúde com os Motoboys',
         date: 'Porto Alegre • RS',
         description:
-          'Incentivo à participação ativa dos homens no acompanhamento gestacional e autocuidado.',
+          'Testagem rápida de ISTs com os Motoboys ação alusiva a saúde do homem.',
         credits: 'Acervo CPPS / SMS POA',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/saude-homem/saude-homem-1.jpg'
