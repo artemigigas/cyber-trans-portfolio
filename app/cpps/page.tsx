@@ -198,7 +198,7 @@ const INITIAL_POLICIES: Policy[] = [
     ],
     photos: [
       {
-        title: 'Roda de Cuidado e Saberes de Terreiro',
+        title: 'I Mostra de Experiencias Exitosas da Saúde da População Negra',
         date: 'Porto Alegre • RS',
         description:
           'Ação integrada entre equipes de Atenção Primária e lideranças de matriz africana promovendo acolhimento e prevenção.',
@@ -314,7 +314,7 @@ const INITIAL_POLICIES: Policy[] = [
     highlights: [
       'Rastreamento sistemático de tuberculose, HIV, sífilis e hepatites virais',
       'Atendimento clínico, odontológico e em saúde mental nas unidades prisionais',
-      'Fluxo de saída segura e continuidade do cuidado na rede municipal'
+      'Seminario anti-racista na saúde prisional'
     ],
     photos: [
       {
@@ -474,7 +474,7 @@ const INITIAL_POLICIES: Policy[] = [
     summary:
       'Qualificação das linhas de cuidado de hipertensão e diabetes na Atenção Primária aliada à expansão das práticas corporais, grupos de caminhada e Academias da Saúde nos territórios.',
     highlights: [
-      'Estratificação de risco e acompanhamento longitudinal de hipertensos e diabéticos',
+      'Projeto Grupos Reflexivos de Homens para Prevenção à Violência contra Mulheres e Meninas: projeto piloto desenvolvido junto com a área Técnica da Saúde do Homem',
       'Grupos de atividade física e práticas corporais nas Unidades e Academias da Saúde',
       'Ações intersetoriais de promoção de ambientes urbanos ativos e saudáveis'
     ],
@@ -676,25 +676,25 @@ const INITIAL_POLICIES: Policy[] = [
     summary:
       'Fortalecimento da linha de cuidado materno-infantil e dos direitos sexuais e reprodutivos, ampliando o acesso ao pré-natal de risco habitual, inserção de DIU na APS e rastreamento oncológico.',
     highlights: [
-      'Ampliação da oferta de planejamento reprodutivo e inserção de DIU nas US',
-      'Qualificação do pré-natal, vinculação à maternidade e rodas de gestantes',
+      'Implantação e monitoramento do acesso ao Implante contraceptivo na APS',
+      'Estabelecimento de fluxos e orientações para atendimentos de mulheres em situação de violência',
       'Busca ativa para rastreamento precoce do câncer de mama e colo uterino'
     ],
     photos: [
       {
-        title: 'Rodas de Gestantes e Vínculo Materno',
+        title: 'Implamentação do protocolo de Pré-natal de risco habitual',
         date: 'Porto Alegre • RS',
         description:
-          'Preparação para o parto humanizado, aleitamento materno e fortalecimento da rede de apoio.',
+          'A proposta visa reorganizar a atenção materno-infantil, desde a atenção primária até a hospitalar, promovendo acesso,acolhimento e resolutividade',
         credits: 'Acervo CPPS / SMS POA',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/mulher/saude-mulher-1.jpg'
       },
       {
-        title: 'Prevenção e Diagnóstico Precoce',
+        title: 'Implamentação do protocolo de Pré-natal de risco habitual',
         date: 'Porto Alegre • RS',
         description:
-          'Acesso ampliado ao rastreamento do câncer de mama e colo do útero nas unidades de saúde.',
+          '',
         credits: 'APS Porto Alegre',
         motif: 'circles',
         imageUrl: '/cpps/fotos/mulher/saude-mulher-2.jpg'
@@ -797,7 +797,7 @@ const INITIAL_POLICIES: Policy[] = [
       'Promoção da autonomia e funcionalidade da pessoa idosa por meio da Caderneta de Saúde da Pessoa Idosa, grupos comunitários de memória ativa e apoio matricial às Instituições de Longa Permanência.',
     highlights: [
       'Avaliação multidimensional e identificação de vulnerabilidade clínico-funcional',
-      'Acompanhamento matricial das equipes de APS junto às ILPIs do município',
+      'PROGRAMA Visão 60+, de janeiro a novembro distribuídos 7.180 óculos.',
       'Grupos de convivência, prevenção de quedas e estímulo cognitivo'
     ],
     photos: [
