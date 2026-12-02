@@ -14,18 +14,15 @@ import {
   ChevronLeft,
   ChevronRight,
   Search,
-  Download,
-  Upload,
-  MapPin,
   Camera,
   Sparkles,
   Film,
-  Users
+  Users,
+  FileText
 } from 'lucide-react';
 
 interface PhotoItem {
   title: string;
-  territory: string;
   date: string;
   description: string;
   credits: string;
@@ -41,8 +38,9 @@ interface Policy {
   color: string;
   accent: string;
   pattern: 'ankara' | 'cartography' | 'grid' | 'prism';
-  territoryDefault: string;
   directive: string;
+  summary: string;
+  highlights: string[];
   photos: PhotoItem[];
 }
 
@@ -88,6 +86,7 @@ interface SceneObjectsState {
   controls: OrbitControls | null;
   roomObjects: RoomObject[];
   artworkMeshes: THREE.Mesh[];
+  bannerMeshes: THREE.Mesh[];
   walkwayStrips: THREE.Mesh[];
   visitorHitMeshes: THREE.Object3D[];
   screenPlane: THREE.Mesh | null;
@@ -98,6 +97,8 @@ interface SceneObjectsState {
   addFrameToRoom: ((policyIdx: number, policyObj: Policy, photoObj: PhotoItem, slotIdx: number) => void) | null;
 }
 
+const DEFAULT_VIDEO_PATH = '/cpps/video-central.mp4';
+
 const INITIAL_POLICIES: Policy[] = [
   {
     id: 'pop-negra',
@@ -107,24 +108,29 @@ const INITIAL_POLICIES: Policy[] = [
     color: '#d97706',
     accent: '#fbbf24',
     pattern: 'ankara',
-    territoryDefault: 'GD Partenon / Lomba do Pinheiro',
     directive: 'Enfrentamento ao racismo institucional, cuidado integral às doenças prevalentes e valorização dos saberes de matriz africana.',
+    summary: 'Fortalecimento da Política Municipal de Saúde Integral da População Negra com monitoramento do quesito raça/cor, qualificação da linha de cuidado da doença falciforme e articulação com territórios de matriz africana.',
+    highlights: [
+      'Qualificação do preenchimento do quesito raça/cor no e-SUS PEC',
+      'Rodas de diálogo e educação permanente contra o racismo institucional',
+      'Articulação intersetorial com lideranças e casas de matriz africana'
+    ],
     photos: [
       {
         title: 'Roda de Cuidado e Saberes de Terreiro',
-        territory: 'Gerência Distrital Lomba do Pinheiro',
-        date: 'Novembro • Porto Alegre/RS',
+        date: 'Porto Alegre • RS',
         description: 'Ação integrada entre equipes de Atenção Primária e lideranças de matriz africana promovendo acolhimento e prevenção.',
         credits: 'Acervo CPPS / SMS Porto Alegre',
-        motif: 'sunburst'
+        motif: 'sunburst',
+        imageUrl: '/cpps/fotos/pop-negra/pop-negra-1.jpg'
       },
       {
         title: 'Equidade Racial na Atenção Primária',
-        territory: 'US Vila Cruzeiro / GD Glória-Cruzeiro-Cristal',
-        date: 'Porto Alegre/RS',
-        description: 'Qualificação do quesito raça/cor e monitoramento de indicadores de saúde materna e infantil.',
+        date: 'Porto Alegre • RS',
+        description: 'Qualificação do quesito raça/cor e monitoramento de indicadores de saúde materna e infantil na rede municipal.',
         credits: 'Equipe Técnica CPPS',
-        motif: 'river'
+        motif: 'river',
+        imageUrl: '/cpps/fotos/pop-negra/pop-negra-2.jpg'
       }
     ]
   },
@@ -136,24 +142,29 @@ const INITIAL_POLICIES: Policy[] = [
     color: '#0284c7',
     accent: '#38bdf8',
     pattern: 'cartography',
-    territoryDefault: 'GD Centro / Navegantes / Humaitá',
     directive: 'Acesso sem barreiras através das equipes de Consultório na Rua (eCR), redução de danos e articulação intersetorial.',
+    summary: 'Ampliação do cuidado itinerante nos territórios urbanos com as equipes de Consultório na Rua, garantindo atendimento clínico, imunização, testagem rápida e vinculação contínua às Unidades de Saúde.',
+    highlights: [
+      'Busca ativa e cuidado integral in loco pelas equipes de Consultório na Rua',
+      'Ações de redução de danos, saúde bucal e rastreamento de tuberculose',
+      'Integração com a rede de Assistência Social (FASC) e direitos humanos'
+    ],
     photos: [
       {
-        title: 'Itinerário do Consultório na Rua no Centro Histórico',
-        territory: 'Gerência Distrital Centro',
-        date: 'Porto Alegre/RS',
+        title: 'Itinerário do Consultório na Rua',
+        date: 'Porto Alegre • RS',
         description: 'Atendimento multiprofissional in loco, testagem rápida, vacinação e vinculação à rede de cuidados.',
         credits: 'Equipes eCR / DAPS POA',
-        motif: 'river'
+        motif: 'river',
+        imageUrl: '/cpps/fotos/pop-rua/pop-rua-1.jpg'
       },
       {
         title: 'Acolhimento e Redução de Danos',
-        territory: 'Orla do Guaíba / Centro',
-        date: 'Porto Alegre/RS',
+        date: 'Porto Alegre • RS',
         description: 'Escuta qualificada e garantia de direitos sociais e sanitários para pessoas em situação de rua.',
         credits: 'Acervo CPPS POA',
-        motif: 'sunburst'
+        motif: 'sunburst',
+        imageUrl: '/cpps/fotos/pop-rua/pop-rua-2.jpg'
       }
     ]
   },
@@ -165,24 +176,29 @@ const INITIAL_POLICIES: Policy[] = [
     color: '#2563eb',
     accent: '#60a5fa',
     pattern: 'grid',
-    territoryDefault: 'GD Norte / Eixo Baltazar',
     directive: 'Ampliação do acesso aos serviços de saúde, pré-natal do parceiro, prevenção de agravos crônicos e paternidade ativa.',
+    summary: 'Estratégias de acolhimento para superar barreiras culturais de acesso dos homens à Atenção Primária, com destaque para o Pré-Natal do Parceiro, rastreamento cardiovascular e paternidade cuidadora.',
+    highlights: [
+      'Implementação do Guia do Pré-Natal do Parceiro nas Unidades de Saúde',
+      'Ações territoriais voltadas a trabalhadores urbanos e prevenção de agravos',
+      'Promoção da paternidade ativa e redução de causas externas'
+    ],
     photos: [
       {
         title: 'Pré-Natal do Parceiro nas Unidades de Saúde',
-        territory: 'GD Norte / Eixo Baltazar',
-        date: 'Porto Alegre/RS',
+        date: 'Porto Alegre • RS',
         description: 'Incentivo à participação ativa dos homens no acompanhamento gestacional e autocuidado.',
         credits: 'Acervo CPPS / SMS POA',
-        motif: 'sunburst'
+        motif: 'sunburst',
+        imageUrl: '/cpps/fotos/saude-homem/saude-homem-1.jpg'
       },
       {
-        title: 'Ação Territorial nos Espaços de Trabalho',
-        territory: 'GD Noroeste / Humaitá',
-        date: 'Porto Alegre/RS',
-        description: 'Busca ativa e educação em saúde voltada aos trabalhadores urbanos.',
+        title: 'Promoção da Saúde e Autocuidado Masculino',
+        date: 'Porto Alegre • RS',
+        description: 'Busca ativa e educação em saúde voltada aos trabalhadores urbanos em todo o município.',
         credits: 'APS Porto Alegre',
-        motif: 'circles'
+        motif: 'circles',
+        imageUrl: '/cpps/fotos/saude-homem/saude-homem-2.jpg'
       }
     ]
   },
@@ -194,24 +210,29 @@ const INITIAL_POLICIES: Policy[] = [
     color: '#9333ea',
     accent: '#e879f9',
     pattern: 'prism',
-    territoryDefault: 'Ambulatório Trans / GD Centro',
     directive: 'Respeito ao nome social, acolhimento livre de discriminação e cuidado integral nos ambulatórios e unidades básicas.',
+    summary: 'Consolidação da rede de cuidado integral à população LGBTQIAPN+ em Porto Alegre, assegurando o uso efetivo do nome social, qualificação das equipes de APS e articulação com o Ambulatório Trans.',
+    highlights: [
+      'Capacitação das equipes sobre uso do nome social e acolhimento sem estigma',
+      'Ampliação do acesso à prevenção combinada e saúde sexual integral',
+      'Articulação entre Atenção Primária e atenção especializada transdisciplinar'
+    ],
     photos: [
       {
         title: 'Acolhimento Integral e Respeito à Diversidade',
-        territory: 'GD Centro / Ambulatório Especializado',
-        date: 'Porto Alegre/RS',
+        date: 'Porto Alegre • RS',
         description: 'Formação permanente das equipes de saúde para atendimento humanizado da população LGBTQIAPN+.',
         credits: 'Acervo CPPS / SMS POA',
-        motif: 'prism'
+        motif: 'prism',
+        imageUrl: '/cpps/fotos/lgbt/saude-lgbt-1.jpg'
       },
       {
-        title: 'Visibilidade e Cuidado no Território',
-        territory: 'Parque Farroupilha / Centro',
-        date: 'Porto Alegre/RS',
-        description: 'Tenda de prevenção combinada, orientação em saúde e promoção de cidadania.',
+        title: 'Visibilidade e Cuidado na Rede Municipal',
+        date: 'Porto Alegre • RS',
+        description: 'Prevenção combinada, orientação em saúde e promoção de cidadania no SUS.',
         credits: 'Equipe CPPS POA',
-        motif: 'sunburst'
+        motif: 'sunburst',
+        imageUrl: '/cpps/fotos/lgbt/saude-lgbt-2.jpg'
       }
     ]
   },
@@ -223,24 +244,29 @@ const INITIAL_POLICIES: Policy[] = [
     color: '#475569',
     accent: '#94a3b8',
     pattern: 'grid',
-    territoryDefault: 'Equipes PNAISP / Unidades Prisionais POA',
     directive: 'Garantia do direito constitucional à saúde no sistema prisional por meio das equipes de Atenção Primária Prisional.',
+    summary: 'Execução da PNAISP com equipes de Atenção Primária Prisional atuando no rastreamento de agravos transmissíveis, saúde mental e vinculação dos egressos às Unidades de Saúde dos territórios.',
+    highlights: [
+      'Rastreamento sistemático de tuberculose, HIV, sífilis e hepatites virais',
+      'Atendimento clínico, odontológico e em saúde mental nas unidades prisionais',
+      'Fluxo de saída segura e continuidade do cuidado na rede municipal'
+    ],
     photos: [
       {
         title: 'Atenção Primária nas Unidades Prisionais',
-        territory: 'Complexo Prisional / Porto Alegre',
-        date: 'Porto Alegre/RS',
+        date: 'Porto Alegre • RS',
         description: 'Rastreamento de tuberculose, saúde mental e acompanhamento clínico contínuo.',
         credits: 'Equipes PNAISP / SMS POA',
-        motif: 'circles'
+        motif: 'circles',
+        imageUrl: '/cpps/fotos/ppl/saude-ppl-1.jpg'
       },
       {
         title: 'Articulação de Rede e Saída Segura',
-        territory: 'Rede Intersetorial POA',
-        date: 'Porto Alegre/RS',
-        description: 'Continuidade do cuidado na transição para as Unidades de Saúde de referência nos bairros.',
+        date: 'Porto Alegre • RS',
+        description: 'Continuidade do cuidado na transição para as Unidades de Saúde de referência do município.',
         credits: 'Acervo CPPS POA',
-        motif: 'river'
+        motif: 'river',
+        imageUrl: '/cpps/fotos/ppl/saude-ppl-2.jpg'
       }
     ]
   },
@@ -252,24 +278,29 @@ const INITIAL_POLICIES: Policy[] = [
     color: '#b45309',
     accent: '#f59e0b',
     pattern: 'ankara',
-    territoryDefault: 'Aldeias Mbyá-Guarani, Kaingang e Charrua',
-    directive: 'Atenção diferenciada respeitando a interculturalidade, medicinas tradicionais e territórios indígenas de Porto Alegre.',
+    directive: 'Atenção diferenciada respeitando a interculturalidade, medicinas tradicionais e povos indígenas de Porto Alegre.',
+    summary: 'Atuação conjunta entre equipes de referência da Atenção Primária e lideranças Kaingang, Guarani e Charrua em Porto Alegre, integrando práticas tradicionais e cuidado longitudinal nos territórios.',
+    highlights: [
+      'Atenção diferenciada respeitando cosmologias e medicinas tradicionais',
+      'Acompanhamento materno-infantil, vacinação e segurança alimentar nas aldeias',
+      'Diálogo permanente com caciques, pajés e controle social indígena'
+    ],
     photos: [
       {
-        title: 'Cuidado Intercultural nas Aldeias de Porto Alegre',
-        territory: 'Lomba do Pinheiro / Ponta do Arado / Morro Santana',
-        date: 'Porto Alegre/RS',
+        title: 'Cuidado Intercultural junto aos Povos Indígenas',
+        date: 'Porto Alegre • RS',
         description: 'Diálogo entre equipes multiprofissionais e lideranças espirituais indígenas.',
         credits: 'Acervo CPPS / SMS POA',
-        motif: 'sunburst'
+        motif: 'sunburst',
+        imageUrl: '/cpps/fotos/indigena/saude-indigena-1.jpg'
       },
       {
         title: 'Soberania Alimentar e Plantas Medicinais',
-        territory: 'Tekoa / Porto Alegre',
-        date: 'Porto Alegre/RS',
+        date: 'Porto Alegre • RS',
         description: 'Valorização das hortas tradicionais e cuidado materno-infantil nas comunidades.',
         credits: 'Equipe Saúde Indígena POA',
-        motif: 'river'
+        motif: 'river',
+        imageUrl: '/cpps/fotos/indigena/saude-indigena-2.jpg'
       }
     ]
   },
@@ -281,24 +312,29 @@ const INITIAL_POLICIES: Policy[] = [
     color: '#0d9488',
     accent: '#2dd4bf',
     pattern: 'cartography',
-    territoryDefault: 'Todas as 8 Gerências Distritais',
     directive: 'Prevenção e controle das Doenças e Agravos Não Transmissíveis, estímulo à atividade física e ambientes saudáveis.',
+    summary: 'Qualificação das linhas de cuidado de hipertensão e diabetes na Atenção Primária aliada à expansão das práticas corporais, grupos de caminhada e Academias da Saúde nos territórios.',
+    highlights: [
+      'Estratificação de risco e acompanhamento longitudinal de hipertensos e diabéticos',
+      'Grupos de atividade física e práticas corporais nas Unidades e Academias da Saúde',
+      'Ações intersetoriais de promoção de ambientes urbanos ativos e saudáveis'
+    ],
     photos: [
       {
         title: 'Grupos de Caminhada e Práticas Corporais',
-        territory: 'GD Restinga / Extremo Sul',
-        date: 'Porto Alegre/RS',
-        description: 'Promoção da saúde cardiovascular e convivência comunitária nas praças dos bairros.',
+        date: 'Porto Alegre • RS',
+        description: 'Promoção da saúde cardiovascular e convivência comunitária na rede municipal.',
         credits: 'Academias da Saúde / SMS POA',
-        motif: 'river'
+        motif: 'river',
+        imageUrl: '/cpps/fotos/dants/dants-1.jpg'
       },
       {
         title: 'Monitoramento e Cuidado às Condições Crônicas',
-        territory: 'GD Leste / Nordeste',
-        date: 'Porto Alegre/RS',
+        date: 'Porto Alegre • RS',
         description: 'Linha de cuidado integrada para hipertensão e diabetes na Atenção Primária.',
         credits: 'Acervo CPPS POA',
-        motif: 'circles'
+        motif: 'circles',
+        imageUrl: '/cpps/fotos/dants/dants-2.jpg'
       }
     ]
   },
@@ -310,24 +346,29 @@ const INITIAL_POLICIES: Policy[] = [
     color: '#db2777',
     accent: '#f472b6',
     pattern: 'ankara',
-    territoryDefault: 'Rede Materno-Infantil / Todas as GDs',
     directive: 'Atenção integral em todas as fases da vida, planejamento reprodutivo, pré-natal qualificado e prevenção do câncer.',
+    summary: 'Fortalecimento da linha de cuidado materno-infantil e dos direitos sexuais e reprodutivos, ampliando o acesso ao pré-natal de risco habitual, inserção de DIU na APS e rastreamento oncológico.',
+    highlights: [
+      'Ampliação da oferta de planejamento reprodutivo e inserção de DIU nas US',
+      'Qualificação do pré-natal, vinculação à maternidade e rodas de gestantes',
+      'Busca ativa para rastreamento precoce do câncer de mama e colo uterino'
+    ],
     photos: [
       {
         title: 'Rodas de Gestantes e Vínculo Materno',
-        territory: 'GD Sul / Centro-Sul',
-        date: 'Porto Alegre/RS',
+        date: 'Porto Alegre • RS',
         description: 'Preparação para o parto humanizado, aleitamento materno e fortalecimento da rede de apoio.',
         credits: 'Acervo CPPS / SMS POA',
-        motif: 'sunburst'
+        motif: 'sunburst',
+        imageUrl: '/cpps/fotos/mulher/saude-mulher-1.jpg'
       },
       {
         title: 'Prevenção e Diagnóstico Precoce',
-        territory: 'Unidades de Saúde POA',
-        date: 'Outubro Rosa • Porto Alegre/RS',
-        description: 'Acesso ampliado ao rastreamento do câncer de mama e colo do útero nos territórios.',
+        date: 'Porto Alegre • RS',
+        description: 'Acesso ampliado ao rastreamento do câncer de mama e colo do útero nas unidades de saúde.',
         credits: 'APS Porto Alegre',
-        motif: 'circles'
+        motif: 'circles',
+        imageUrl: '/cpps/fotos/mulher/saude-mulher-2.jpg'
       }
     ]
   },
@@ -339,24 +380,29 @@ const INITIAL_POLICIES: Policy[] = [
     color: '#0369a1',
     accent: '#38bdf8',
     pattern: 'prism',
-    territoryDefault: 'Rede de Cuidados à Pessoa com Deficiência',
     directive: 'Acessibilidade comunicacional e arquitetônica, reabilitação e inclusão social plena nos serviços de saúde.',
+    summary: 'Articulação da Rede de Cuidados à Pessoa com Deficiência em Porto Alegre, promovendo acessibilidade nas Unidades de Saúde, qualificação em Libras e integração com serviços de reabilitação.',
+    highlights: [
+      'Formação de trabalhadores em Libras e acessibilidade comunicacional',
+      'Fluxos integrados entre Atenção Primária e Centros Especializados em Reabilitação',
+      'Acompanhamento domiciliar e dispensação de órteses, próteses e meios auxiliares'
+    ],
     photos: [
       {
         title: 'Acolhimento Acessível e Comunicação Inclusiva',
-        territory: 'GD Glória / Cruzeiro / Cristal',
-        date: 'Porto Alegre/RS',
+        date: 'Porto Alegre • RS',
         description: 'Capacitação de equipes em Libras e fluxos prioritários na Atenção Primária.',
         credits: 'Acervo CPPS / SMS POA',
-        motif: 'prism'
+        motif: 'prism',
+        imageUrl: '/cpps/fotos/pcd/saude-pcd-1.jpg'
       },
       {
         title: 'Cuidado Domiciliar e Tecnologia Assistiva',
-        territory: 'GD Partenon',
-        date: 'Porto Alegre/RS',
+        date: 'Porto Alegre • RS',
         description: 'Articulação entre Unidades de Saúde e serviços especializados de reabilitação.',
         credits: 'Equipe CPPS POA',
-        motif: 'circles'
+        motif: 'circles',
+        imageUrl: '/cpps/fotos/pcd/saude-pcd-2.jpg'
       }
     ]
   },
@@ -368,24 +414,29 @@ const INITIAL_POLICIES: Policy[] = [
     color: '#059669',
     accent: '#34d399',
     pattern: 'cartography',
-    territoryDefault: 'GD Norte / Sarandi / Centro',
     directive: 'Garantia de acesso universal ao SUS independente de situação documental, com mediação cultural e linguística.',
+    summary: 'Garantia do princípio da universalidade do SUS para populações migrantes e refugiadas, com produção de materiais multilíngues, sensibilização das recepções e mutirões territoriais de saúde.',
+    highlights: [
+      'Acolhimento garantido sem exigência de documentação migratória prévia',
+      'Materiais informativos em espanhol, crioulo haitiano, francês e inglês',
+      'Mutirões de vacinação e vinculação em parceria com organizações de migrantes'
+    ],
     photos: [
       {
         title: 'Cartilhas Multilíngues e Acolhimento Sem Fronteiras',
-        territory: 'GD Norte / Eixo Baltazar',
-        date: 'Porto Alegre/RS',
+        date: 'Porto Alegre • RS',
         description: 'Materiais em espanhol, crioulo haitiano, francês e inglês facilitando o acesso às Unidades de Saúde.',
         credits: 'Acervo CPPS / SMS POA',
-        motif: 'river'
+        motif: 'river',
+        imageUrl: '/cpps/fotos/imigrante/saude-imigrantes-1.jpg'
       },
       {
         title: 'Mutirão de Vacinação e Cidadania',
-        territory: 'Zona Norte • Porto Alegre/RS',
-        date: 'Porto Alegre/RS',
-        description: 'Integração entre saúde, assistência social e associações de migrantes.',
+        date: 'Porto Alegre • RS',
+        description: 'Integração entre saúde, assistência social e associações de migrantes em Porto Alegre.',
         credits: 'APS Porto Alegre',
-        motif: 'sunburst'
+        motif: 'sunburst',
+        imageUrl: '/cpps/fotos/imigrante/saude-imigrantes-2.jpg'
       }
     ]
   },
@@ -397,24 +448,29 @@ const INITIAL_POLICIES: Policy[] = [
     color: '#ca8a04',
     accent: '#facc15',
     pattern: 'ankara',
-    territoryDefault: 'Todas as Gerências Distritais',
     directive: 'Envelhecimento ativo e saudável, avaliação multidimensional da pessoa idosa e suporte às ILPIs.',
+    summary: 'Promoção da autonomia e funcionalidade da pessoa idosa por meio da Caderneta de Saúde da Pessoa Idosa, grupos comunitários de memória ativa e apoio matricial às Instituições de Longa Permanência.',
+    highlights: [
+      'Avaliação multidimensional e identificação de vulnerabilidade clínico-funcional',
+      'Acompanhamento matricial das equipes de APS junto às ILPIs do município',
+      'Grupos de convivência, prevenção de quedas e estímulo cognitivo'
+    ],
     photos: [
       {
         title: 'Grupos de Convivência e Memória Ativa',
-        territory: 'GD Centro / Cidade Baixa',
-        date: 'Porto Alegre/RS',
+        date: 'Porto Alegre • RS',
         description: 'Atividades de estímulo cognitivo, prevenção de quedas e fortalecimento de vínculos comunitários.',
         credits: 'Acervo CPPS / SMS POA',
-        motif: 'sunburst'
+        motif: 'sunburst',
+        imageUrl: '/cpps/fotos/idoso/pessoa-idosa-1.jpg'
       },
       {
         title: 'Cuidado Integral nas Instituições de Longa Permanência',
-        territory: 'Rede Intersetorial POA',
-        date: 'Porto Alegre/RS',
+        date: 'Porto Alegre • RS',
         description: 'Acompanhamento matricial das equipes de Atenção Primária junto às ILPIs.',
         credits: 'Equipe CPPS POA',
-        motif: 'circles'
+        motif: 'circles',
+        imageUrl: '/cpps/fotos/idoso/pessoa-idosa-2.jpg'
       }
     ]
   },
@@ -426,24 +482,29 @@ const INITIAL_POLICIES: Policy[] = [
     color: '#ea580c',
     accent: '#fb923c',
     pattern: 'prism',
-    territoryDefault: 'Primeira Infância Melhor / Todas as GDs',
     directive: 'Puericultura, incentivo ao aleitamento materno, cobertura vacinal e desenvolvimento integral na primeira infância.',
+    summary: 'Cuidado integral na primeira infância com foco na puericultura multiprofissional, vigilância do desenvolvimento infantil, atualização do calendário vacinal e apoio às redes de aleitamento materno.',
+    highlights: [
+      'Acompanhamento longitudinal do crescimento e marcos do desenvolvimento',
+      'Busca ativa vacinal e integração com a rede de proteção da primeira infância',
+      'Ações territoriais de incentivo ao aleitamento materno exclusivo'
+    ],
     photos: [
       {
         title: 'Acompanhamento do Crescimento e Desenvolvimento',
-        territory: 'GD Restinga / Extremo Sul',
-        date: 'Porto Alegre/RS',
+        date: 'Porto Alegre • RS',
         description: 'Consultas compartilhadas de puericultura e orientação lúdica às famílias.',
         credits: 'Acervo CPPS / SMS POA',
-        motif: 'sunburst'
+        motif: 'sunburst',
+        imageUrl: '/cpps/fotos/crianca/saude-crianca-1.jpg'
       },
       {
-        title: 'Hora do Mamaço e Apoio à Amamentação',
-        territory: 'GD Leste / Nordeste',
-        date: 'Agosto Dourado • Porto Alegre/RS',
+        title: 'Apoio ao Aleitamento Materno na Rede',
+        date: 'Porto Alegre • RS',
         description: 'Mobilização comunitária pelo aleitamento materno exclusivo até os seis meses.',
         credits: 'APS Porto Alegre',
-        motif: 'circles'
+        motif: 'circles',
+        imageUrl: '/cpps/fotos/crianca/saude-crianca-2.jpg'
       }
     ]
   },
@@ -455,24 +516,29 @@ const INITIAL_POLICIES: Policy[] = [
     color: '#4f46e5',
     accent: '#818cf8',
     pattern: 'prism',
-    territoryDefault: 'Programa Saúde na Escola (PSE)',
     directive: 'Protagonismo juvenil, saúde sexual e reprodutiva, prevenção às violências e articulação com as escolas públicas.',
+    summary: 'Aproximação entre Unidades de Saúde e juventudes através do Programa Saúde na Escola (PSE), garantindo escuta sigilosa, educação em saúde sexual e reprodutiva e prevenção às violências.',
+    highlights: [
+      'Oficinas participativas nas escolas públicas via Programa Saúde na Escola',
+      'Acolhimento qualificado com garantia de sigilo e autonomia nas US',
+      'Promoção da saúde mental juvenil e projetos de vida nos territórios'
+    ],
     photos: [
       {
         title: 'Diálogos na Escola: Saúde e Projeto de Vida',
-        territory: 'Escolas Municipais e Estaduais • POA',
-        date: 'Porto Alegre/RS',
+        date: 'Porto Alegre • RS',
         description: 'Oficinas participativas conduzidas pelas equipes de saúde dentro do Programa Saúde na Escola.',
         credits: 'PSE / CPPS Porto Alegre',
-        motif: 'prism'
+        motif: 'prism',
+        imageUrl: '/cpps/fotos/adolescente-jovem-1.jpg'
       },
       {
         title: 'Acolhimento Jovem nas Unidades Básicas',
-        territory: 'GD Partenon / Lomba do Pinheiro',
-        date: 'Porto Alegre/RS',
-        description: 'Escuta sigilosa e sem julgamentos para adolescentes nos territórios.',
+        date: 'Porto Alegre • RS',
+        description: 'Escuta sigilosa e sem julgamentos para adolescentes na Atenção Primária.',
         credits: 'Acervo CPPS POA',
-        motif: 'sunburst'
+        motif: 'sunburst',
+        imageUrl: '/cpps/fotos/adolescente-jovem-2.jpg'
       }
     ]
   },
@@ -484,24 +550,29 @@ const INITIAL_POLICIES: Policy[] = [
     color: '#0891b2',
     accent: '#22d3ee',
     pattern: 'cartography',
-    territoryDefault: 'Matriciamento RAPS / e-Multi',
     directive: 'Cuidado em liberdade, apoio matricial entre CAPS e Unidades de Saúde, e grupos terapêuticos comunitários.',
+    summary: 'Fortalecimento da Rede de Atenção Psicossocial (RAPS) com base no cuidado em liberdade, consolidando o apoio matricial entre CAPS, e-Multi e Unidades de Saúde e fomentando grupos comunitários.',
+    highlights: [
+      'Matriciamento regular entre CAPS, equipes e-Multi e Atenção Primária',
+      'Rodas de terapia comunitária e grupos de escuta nos territórios',
+      'Fomento a iniciativas de economia solidária e protagonismo dos usuários'
+    ],
     photos: [
       {
         title: 'Terapia Comunitária e Rodas de Escuta',
-        territory: 'GD Sul / Centro-Sul',
-        date: 'Porto Alegre/RS',
+        date: 'Porto Alegre • RS',
         description: 'Espaços coletivos de acolhimento ao sofrimento psíquico e fortalecimento de redes solidárias.',
         credits: 'Acervo CPPS / RAPS POA',
-        motif: 'river'
+        motif: 'river',
+        imageUrl: '/cpps/fotos/saude-mental-1.jpg'
       },
       {
         title: 'Cuidado em Liberdade e Economia Solidária',
-        territory: 'GD Centro / Glória',
-        date: 'Porto Alegre/RS',
+        date: 'Porto Alegre • RS',
         description: 'Oficinas de arte, geração de renda e protagonismo dos usuários da RAPS.',
         credits: 'SMS Porto Alegre',
-        motif: 'circles'
+        motif: 'circles',
+        imageUrl: '/cpps/fotos/saude-mental-2.jpg'
       }
     ]
   },
@@ -513,53 +584,63 @@ const INITIAL_POLICIES: Policy[] = [
     color: '#16a34a',
     accent: '#4ade80',
     pattern: 'ankara',
-    territoryDefault: 'Hortos Medicinais e Unidades de Saúde',
     directive: 'Fitoterapia, auriculoterapia, meditação, yoga e hortas comunitárias ampliando os recursos terapêuticos do SUS.',
+    summary: 'Expansão das Práticas Integrativas e Complementares no SUS Porto Alegre, qualificando profissionais em auriculoterapia, fitoterapia e práticas corporais e fomentando hortos medicinais comunitários.',
+    highlights: [
+      'Oferta de auriculoterapia, acupuntura e práticas mente-corpo nas US',
+      'Implantação de hortos medicinais e educação popular em fitoterapia',
+      'Cuidado integrativo voltado tanto aos usuários quanto aos trabalhadores do SUS'
+    ],
     photos: [
       {
         title: 'Horto Medicinal Comunitário e Fitoterapia',
-        territory: 'GD Lomba do Pinheiro / Agronomia',
-        date: 'Porto Alegre/RS',
+        date: 'Porto Alegre • RS',
         description: 'Cultivo compartilhado de plantas medicinais e educação popular em saúde.',
         credits: 'Acervo CPPS / SMS POA',
-        motif: 'sunburst'
+        motif: 'sunburst',
+        imageUrl: '/cpps/fotos/pics/pics-1.jpg'
       },
       {
-        title: 'Auriculoterapia e Cuidado ao Trabalhador',
-        territory: 'Unidades de Saúde POA',
-        date: 'Porto Alegre/RS',
-        description: 'Oferta de práticas integrativas para usuários e equipes da Atenção Primária.',
+        title: 'Auriculoterapia e Cuidado Integral',
+        date: 'Porto Alegre • RS',
+        description: 'Oferta de práticas integrativas para usuários e trabalhadores da Atenção Primária.',
         credits: 'Rede PICS POA',
-        motif: 'circles'
+        motif: 'circles',
+        imageUrl: '/cpps/fotos/pics/pics-2.jpg'
       }
     ]
   },
   {
     id: 'alimentacao-nutricao',
     number: '16',
-    title: 'Alimentação e Nutrição (PNAN / SISVAN)',
+    title: 'Amamentação, Alimentação e Nutrição',
     shortTitle: 'Alimentação e Nutrição',
     color: '#65a30d',
     accent: '#a3e635',
     pattern: 'cartography',
-    territoryDefault: 'Cozinhas Comunitárias e Unidades de Saúde',
     directive: 'Promoção da alimentação adequada e saudável, vigilância nutricional e combate à insegurança alimentar.',
+    summary: 'Implementação da Política Nacional de Alimentação e Nutrição com foco na vigilância alimentar e nutricional (SISVAN), promoção do Guia Alimentar para a População Brasileira e apoio ao aleitamento.',
+    highlights: [
+      'Vigilância alimentar e nutricional em todos os ciclos de vida na APS',
+      'Oficinas culinárias e valorização de alimentos in natura e regionais',
+      'Articulação territorial de combate à insegurança alimentar e nutricional'
+    ],
     photos: [
       {
         title: 'Oficinas Culinárias e Aproveitamento Integral',
-        territory: 'GD Nordeste / Mario Quintana',
-        date: 'Porto Alegre/RS',
+        date: 'Porto Alegre • RS',
         description: 'Educação alimentar e nutricional valorizando alimentos in natura e regionais.',
         credits: 'Acervo CPPS / e-Multi POA',
-        motif: 'sunburst'
+        motif: 'sunburst',
+        imageUrl: '/cpps/fotos/nutricao/alimentacao-nutricao-1.jpg'
       },
       {
-        title: 'Vigilância Alimentar e Nutricional no Território',
-        territory: 'Todas as Gerências Distritais',
-        date: 'Porto Alegre/RS',
-        description: 'Acompanhamento nutricional desde a gestação até a pessoa idosa.',
+        title: 'Vigilância Alimentar e Nutricional na Rede',
+        date: 'Porto Alegre • RS',
+        description: 'Acompanhamento nutricional desde a gestação até a pessoa idosa em todo o município.',
         credits: 'SMS Porto Alegre',
-        motif: 'river'
+        motif: 'river',
+        imageUrl: '/cpps/fotos/nutricao/alimentacao-nutricao-2.jpg'
       }
     ]
   },
@@ -571,24 +652,29 @@ const INITIAL_POLICIES: Policy[] = [
     color: '#e11d48',
     accent: '#fb7185',
     pattern: 'grid',
-    territoryDefault: 'Grupos de Cessação / Rede de Proteção',
-    directive: 'Grupos de apoio para cessação do tabagismo, vigilância de violências e promoção da cultura de paz nos territórios.',
+    directive: 'Grupos de apoio para cessação do tabagismo, vigilância de violências e promoção da cultura de paz.',
+    summary: 'Oferta descentralizada de grupos de cessação do tabagismo na Atenção Primária integrada à vigilância epidemiológica das violências e articulação da rede de proteção e cultura de paz.',
+    highlights: [
+      'Grupos terapêuticos e tratamento gratuito para cessação do tabagismo nas US',
+      'Qualificação da notificação e fluxo de cuidado às pessoas em situação de violência',
+      'Ações territoriais de promoção da cultura de paz e convivência comunitária'
+    ],
     photos: [
       {
         title: 'Grupos de Apoio para Parar de Fumar',
-        territory: 'Unidades de Saúde • Porto Alegre/RS',
-        date: 'Porto Alegre/RS',
+        date: 'Porto Alegre • RS',
         description: 'Abordagem cognitivo-comportamental e acompanhamento multiprofissional gratuito pelo SUS.',
         credits: 'Acervo CPPS / SMS POA',
-        motif: 'circles'
+        motif: 'circles',
+        imageUrl: '/cpps/fotos/controle-tabaco-1.jpg'
       },
       {
         title: 'Rede de Cuidado e Cultura de Paz',
-        territory: 'GD Cruzeiro / Cristal',
-        date: 'Porto Alegre/RS',
-        description: 'Articulação territorial para prevenção de violências e proteção integral.',
+        date: 'Porto Alegre • RS',
+        description: 'Articulação intersetorial para prevenção de violências e proteção integral.',
         credits: 'SMS Porto Alegre',
-        motif: 'prism'
+        motif: 'prism',
+        imageUrl: '/cpps/fotos/controle-tabaco-2.jpg'
       }
     ]
   }
@@ -605,11 +691,121 @@ const SKIN_TONES = ['#4a2e1b', '#6b4226', '#8d5524', '#c68642', '#e0ac69', '#f1c
 const HAIR_COLORS = ['#18120e', '#2c1e16', '#4a3222', '#7c2d12', '#d6d3d1'];
 const TECHNICAL_ROLES = [
   'Referência Técnica • CPPS',
-  'Articuladora Territorial • DAPS',
+  'Articuladora de Rede • DAPS',
   'Sanitarista • Gestão em Saúde',
   'Equipe Multiprofissional • SUS POA',
   'Apoio Matricial • Atenção Primária'
 ];
+
+function wrapCanvasText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  startY: number,
+  maxWidth: number,
+  lineHeight: number,
+  maxLines = 10
+): number {
+  const words = text.split(' ');
+  let line = '';
+  let y = startY;
+  let linesCount = 0;
+
+  for (let i = 0; i < words.length; i++) {
+    const testLine = line + words[i] + ' ';
+    if (ctx.measureText(testLine).width > maxWidth && line !== '') {
+      ctx.fillText(line.trim(), x, y);
+      line = words[i] + ' ';
+      y += lineHeight;
+      linesCount++;
+      if (linesCount >= maxLines) return y;
+    } else {
+      line = testLine;
+    }
+  }
+  if (line.trim()) {
+    ctx.fillText(line.trim(), x, y);
+    y += lineHeight;
+  }
+  return y;
+}
+
+function createPolicyBannerTexture(policy: Policy): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 768;
+  const ctx = canvas.getContext('2d')!;
+
+  // Fundo escuro quente estilo painel museográfico
+  ctx.fillStyle = '#1b1410';
+  ctx.fillRect(0, 0, 512, 768);
+
+  // Cabeçalho colorido da política
+  ctx.fillStyle = policy.color;
+  ctx.fillRect(0, 0, 512, 132);
+
+  // Moldura interna sutil
+  ctx.strokeStyle = 'rgba(247, 239, 228, 0.25)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(14, 14, 484, 740);
+
+  // Tag superior e número
+  ctx.fillStyle = '#18110c';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.fillText(`POLÍTICA ${policy.number} • CPPS / SMS POA`, 32, 42);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 26px Georgia, serif';
+  wrapCanvasText(ctx, policy.shortTitle, 32, 82, 448, 30, 2);
+
+  // Seção: Síntese da Atuação
+  ctx.fillStyle = policy.accent;
+  ctx.font = 'bold 15px sans-serif';
+  ctx.fillText('SÍNTESE DA ATUAÇÃO NA REDE', 32, 172);
+
+  ctx.fillStyle = '#f5ede0';
+  ctx.font = '19px sans-serif';
+  let cursorY = wrapCanvasText(ctx, policy.summary, 32, 204, 448, 27, 7);
+
+  // Linha divisória
+  cursorY += 14;
+  ctx.strokeStyle = policy.color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(32, cursorY);
+  ctx.lineTo(480, cursorY);
+  ctx.stroke();
+
+  // Seção: Principais Entregas / Frentes
+  cursorY += 34;
+  ctx.fillStyle = policy.accent;
+  ctx.font = 'bold 15px sans-serif';
+  ctx.fillText('PRINCIPAIS FRENTES REALIZADAS', 32, cursorY);
+  cursorY += 30;
+
+  policy.highlights.forEach((item) => {
+    ctx.fillStyle = policy.accent;
+    ctx.beginPath();
+    ctx.arc(40, cursorY - 6, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#e7dac8';
+    ctx.font = '17px sans-serif';
+    cursorY = wrapCanvasText(ctx, item, 56, cursorY, 424, 24, 3);
+    cursorY += 10;
+  });
+
+  // Rodapé do banner
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+  ctx.fillRect(16, 704, 480, 48);
+  ctx.fillStyle = policy.accent;
+  ctx.font = 'bold 14px sans-serif';
+  ctx.fillText('Clique no painel para ler o resumo ampliado →', 32, 734);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
 
 function createFloorTexture(policy: Policy): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -846,8 +1042,8 @@ function generateArtworkDataURL(policy: Policy, photo: Partial<PhotoItem>, index
   }
   ctx.restore();
 
-  ctx.fillStyle = 'rgba(20, 15, 12, 0.75)';
-  ctx.fillRect(0, 330, 640, 150);
+  ctx.fillStyle = 'rgba(20, 15, 12, 0.78)';
+  ctx.fillRect(0, 336, 640, 144);
 
   ctx.strokeStyle = 'rgba(255, 244, 228, 0.55)';
   ctx.lineWidth = 4;
@@ -855,15 +1051,15 @@ function generateArtworkDataURL(policy: Policy, photo: Partial<PhotoItem>, index
 
   ctx.fillStyle = policy.accent;
   ctx.font = 'bold 16px sans-serif';
-  ctx.fillText(`CPPS POA • ${policy.shortTitle.toUpperCase()}`, 42, 372);
+  ctx.fillText(`CPPS • ${policy.shortTitle.toUpperCase()}`, 42, 378);
 
   ctx.fillStyle = '#fdf8f0';
   ctx.font = 'bold 24px Georgia, serif';
-  ctx.fillText((photo.title || 'Registro CPPS').slice(0, 38), 42, 408);
+  ctx.fillText((photo.title || 'Registro CPPS').slice(0, 40), 42, 414);
 
   ctx.fillStyle = '#d6c5b3';
   ctx.font = '15px sans-serif';
-  ctx.fillText(`📍 ${photo.territory || policy.territoryDefault}`, 42, 436);
+  ctx.fillText('SMS Porto Alegre • Rede Municipal', 42, 442);
 
   return canvas.toDataURL('image/jpeg', 0.9);
 }
@@ -1450,7 +1646,7 @@ function buildCityEnvironment(scene: THREE.Scene): {
   return { vehicles, waterMesh };
 }
 
-export default function PavilhaoCPPSPage() {
+export default function CPPSGaleriaPage() {
   const [policies, setPolicies] = useState<Policy[]>(INITIAL_POLICIES);
   const [activeIndex, setActiveIndex] = useState<number>(-1);
   const [isAutoTour, setIsAutoTour] = useState<boolean>(false);
@@ -1460,9 +1656,17 @@ export default function PavilhaoCPPSPage() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [showVisitors, setShowVisitors] = useState<boolean>(true);
 
-  const [selectedArtwork, setSelectedArtwork] = useState<{ policy: Policy; photo: PhotoItem } | null>(null);
+  const [selectedArtwork, setSelectedArtwork] = useState<{
+    policyIndex: number;
+    photoIndex: number;
+  } | null>(null);
+
+  const [selectedBannerPolicyIndex, setSelectedBannerPolicyIndex] = useState<number | null>(null);
+
   const [videoModalOpen, setVideoModalOpen] = useState<boolean>(false);
-  const [customMp4Url, setCustomMp4Url] = useState<string | null>(null);
+  const [videoSrc, setVideoSrc] = useState<string>(DEFAULT_VIDEO_PATH);
+  const [hasActiveVideo, setHasActiveVideo] = useState<boolean>(false);
+
   const [curatorModalOpen, setCuratorModalOpen] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string>('');
   const [tooltip, setTooltip] = useState({
@@ -1477,7 +1681,6 @@ export default function PavilhaoCPPSPage() {
 
   const [formPolicyIdx, setFormPolicyIdx] = useState<number>(0);
   const [formTitle, setFormTitle] = useState<string>('');
-  const [formTerritory, setFormTerritory] = useState<string>('');
   const [formDesc, setFormDesc] = useState<string>('');
   const [formCredits, setFormCredits] = useState<string>('');
   const [formUrl, setFormUrl] = useState<string>('');
@@ -1486,12 +1689,15 @@ export default function PavilhaoCPPSPage() {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const modalCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const visitorsGroupRef = useRef<THREE.Group | null>(null);
+  const videoElementRef = useRef<HTMLVideoElement | null>(null);
+
   const sceneObjectsRef = useRef<SceneObjectsState>({
     scene: null,
     camera: null,
     controls: null,
     roomObjects: [],
     artworkMeshes: [],
+    bannerMeshes: [],
     walkwayStrips: [],
     visitorHitMeshes: [],
     screenPlane: null,
@@ -1506,15 +1712,29 @@ export default function PavilhaoCPPSPage() {
     if (window.innerWidth < 768) {
       setSidebarOpen(false);
     }
-    setPolicies((prev) =>
-      prev.map((pol) => ({
-        ...pol,
-        photos: pol.photos.map((ph, idx) => ({
-          ...ph,
-          imageUrl: ph.imageUrl || generateArtworkDataURL(pol, ph, idx)
-        }))
-      }))
-    );
+
+    INITIAL_POLICIES.forEach((pol, pIdx) => {
+      pol.photos.forEach((ph, phIdx) => {
+        if (!ph.imageUrl) return;
+        const probe = new Image();
+        probe.onerror = () => {
+          const fallbackUrl = generateArtworkDataURL(pol, ph, phIdx);
+          setPolicies((prev) =>
+            prev.map((item, idx) =>
+              idx === pIdx
+                ? {
+                    ...item,
+                    photos: item.photos.map((pItem, j) =>
+                      j === phIdx ? { ...pItem, imageUrl: fallbackUrl } : pItem
+                    )
+                  }
+                : item
+            )
+          );
+        };
+        probe.src = ph.imageUrl;
+      });
+    });
   }, []);
 
   useEffect(() => {
@@ -1541,7 +1761,8 @@ export default function PavilhaoCPPSPage() {
       .filter(
         (p) =>
           p.title.toLowerCase().includes(q) ||
-          p.territoryDefault.toLowerCase().includes(q) ||
+          p.directive.toLowerCase().includes(q) ||
+          p.summary.toLowerCase().includes(q) ||
           p.number.includes(q)
       );
   }, [policies, searchQuery]);
@@ -1721,6 +1942,7 @@ export default function PavilhaoCPPSPage() {
 
     const roomObjects: RoomObject[] = [];
     const artworkMeshes: THREE.Mesh[] = [];
+    const bannerMeshes: THREE.Mesh[] = [];
     const walkwayStrips: THREE.Mesh[] = [];
 
     function buildWallWithPortal(
@@ -1775,9 +1997,57 @@ export default function PavilhaoCPPSPage() {
       }
     }
 
-    function createFramedArtwork(policy: Policy, photo: PhotoItem, slotIndex: number, roomGroup: THREE.Group) {
+    function createPolicyBanner(policyIndex: number, policy: Policy, roomGroup: THREE.Group) {
+      const bannerGroup = new THREE.Group();
+      // Parede lateral esquerda, painel superior (ao lado das fotografias)
+      bannerGroup.position.set(-ROOM_SIZE / 2 + 0.24, 1.88, -3.35);
+      bannerGroup.rotation.y = Math.PI / 2;
+
+      const backing = new THREE.Mesh(
+        new THREE.BoxGeometry(1.78, 2.52, 0.08),
+        goldFrameMaterial
+      );
+      backing.castShadow = true;
+      bannerGroup.add(backing);
+
+      const bannerTex = createPolicyBannerTexture(policy);
+      const bannerMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.66, 2.4),
+        new THREE.MeshBasicMaterial({ map: bannerTex })
+      );
+      bannerMesh.position.z = 0.045;
+      bannerMesh.userData = { type: 'banner', policyIndex, policy };
+      bannerGroup.add(bannerMesh);
+      bannerMeshes.push(bannerMesh);
+
+      const topBar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.035, 0.035, 1.88, 10),
+        woodTrimMaterial
+      );
+      topBar.rotation.z = Math.PI / 2;
+      topBar.position.set(0, 1.28, 0.05);
+      bannerGroup.add(topBar);
+
+      const bottomBar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.035, 0.035, 1.88, 10),
+        woodTrimMaterial
+      );
+      bottomBar.rotation.z = Math.PI / 2;
+      bottomBar.position.set(0, -1.28, 0.05);
+      bannerGroup.add(bottomBar);
+
+      roomGroup.add(bannerGroup);
+    }
+
+    function createFramedArtwork(
+      policyIndex: number,
+      policy: Policy,
+      photo: PhotoItem,
+      slotIndex: number,
+      roomGroup: THREE.Group
+    ) {
+      // Slots 0 e 1 na parede de fundo; slot 2+ na parede esquerda inferior (preservando o banner em z=-3.35)
       const wallConfigs = [
-        { pos: new THREE.Vector3(-ROOM_SIZE / 2 + 0.24, 1.88, -3.35), rotY: Math.PI / 2 },
         { pos: new THREE.Vector3(-3.35, 1.88, -ROOM_SIZE / 2 + 0.24), rotY: 0 },
         { pos: new THREE.Vector3(3.35, 1.88, -ROOM_SIZE / 2 + 0.24), rotY: 0 },
         { pos: new THREE.Vector3(-ROOM_SIZE / 2 + 0.24, 1.88, 3.35), rotY: Math.PI / 2 }
@@ -1788,39 +2058,76 @@ export default function PavilhaoCPPSPage() {
       frameGroup.position.copy(cfg.pos);
       frameGroup.rotation.y = cfg.rotY;
 
-      const frameW = 2.35;
-      const frameH = 1.78;
       const frameMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(frameW, frameH, 0.12),
+        new THREE.BoxGeometry(2.35, 1.78, 0.12),
         slotIndex % 2 === 0 ? woodTrimMaterial : goldFrameMaterial
       );
       frameMesh.castShadow = true;
       frameGroup.add(frameMesh);
 
       const matMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(frameW - 0.22, frameH - 0.22),
+        new THREE.PlaneGeometry(2.13, 1.56),
         new THREE.MeshBasicMaterial({ color: '#f5ede0' })
       );
       matMesh.position.z = 0.065;
       frameGroup.add(matMesh);
 
-      const loader = new THREE.TextureLoader();
-      const artUrl = photo.imageUrl || generateArtworkDataURL(policy, photo, slotIndex);
-      const artTex = loader.load(artUrl);
-      artTex.colorSpace = THREE.SRGBColorSpace;
-
-      const artMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(frameW - 0.42, frameH - 0.42),
-        new THREE.MeshBasicMaterial({ map: artTex })
-      );
+      const artMaterial = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+      const artMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.93, 1.36), artMaterial);
       artMesh.position.z = 0.072;
-      artMesh.userData = { type: 'artwork', policy, photo: { ...photo, imageUrl: artUrl } };
+      artMesh.userData = { type: 'artwork', policyIndex, photoIndex: slotIndex, policy, photo };
       frameGroup.add(artMesh);
       artworkMeshes.push(artMesh);
 
       const lampMesh = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.12, 0.22), woodTrimMaterial);
-      lampMesh.position.set(0, frameH / 2 + 0.35, 0.22);
+      lampMesh.position.set(0, 1.24, 0.22);
       frameGroup.add(lampMesh);
+
+      const applyLoadedTexture = (tex: THREE.Texture, imgW: number, imgH: number) => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        artMaterial.map = tex;
+        artMaterial.needsUpdate = true;
+
+        const ratio = imgW && imgH ? imgW / imgH : 4 / 3;
+        let artW = 1.93;
+        let artH = 1.36;
+        if (ratio < 0.92) {
+          artW = 1.32;
+          artH = 1.82;
+        } else if (ratio > 1.55) {
+          artW = 2.08;
+          artH = 1.22;
+        }
+
+        artMesh.geometry.dispose();
+        artMesh.geometry = new THREE.PlaneGeometry(artW, artH);
+
+        matMesh.geometry.dispose();
+        matMesh.geometry = new THREE.PlaneGeometry(artW + 0.2, artH + 0.2);
+
+        frameMesh.geometry.dispose();
+        frameMesh.geometry = new THREE.BoxGeometry(artW + 0.4, artH + 0.4, 0.12);
+
+        lampMesh.position.y = (artH + 0.4) / 2 + 0.32;
+      };
+
+      const loader = new THREE.TextureLoader();
+      const fallbackUrl = generateArtworkDataURL(policy, photo, slotIndex);
+      const targetUrl = photo.imageUrl || fallbackUrl;
+
+      loader.load(
+        targetUrl,
+        (tex) => {
+          const img = tex.image as HTMLImageElement | undefined;
+          applyLoadedTexture(tex, img?.naturalWidth || 640, img?.naturalHeight || 480);
+        },
+        undefined,
+        () => {
+          loader.load(fallbackUrl, (fbTex) => {
+            applyLoadedTexture(fbTex, 640, 480);
+          });
+        }
+      );
 
       roomGroup.add(frameGroup);
     }
@@ -1888,8 +2195,11 @@ export default function PavilhaoCPPSPage() {
       cabinetAndPlant.rotation.y = Math.PI / 2;
       roomGroup.add(cabinetAndPlant);
 
+      // Adiciona o banner com o resumo da área na parede esquerda
+      createPolicyBanner(index, policy, roomGroup);
+
       policy.photos.forEach((photo, pIdx) => {
-        createFramedArtwork(policy, photo, pIdx, roomGroup);
+        createFramedArtwork(index, policy, photo, pIdx, roomGroup);
       });
 
       scene.add(roomGroup);
@@ -1964,13 +2274,34 @@ export default function PavilhaoCPPSPage() {
     const summaryScreenTexture = new THREE.CanvasTexture(offscreenCanvas);
     summaryScreenTexture.colorSpace = THREE.SRGBColorSpace;
 
-    const screenPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(6.25, 3.32),
-      new THREE.MeshBasicMaterial({ map: summaryScreenTexture })
-    );
+    const screenMaterial = new THREE.MeshBasicMaterial({ map: summaryScreenTexture });
+    const screenPlane = new THREE.Mesh(new THREE.PlaneGeometry(6.25, 3.32), screenMaterial);
     screenPlane.position.z = 0.21;
     screenPlane.userData = { type: 'summaryScreen' };
     screenPivot.add(screenPlane);
+
+    const bgVideo = document.createElement('video');
+    bgVideo.src = DEFAULT_VIDEO_PATH;
+    bgVideo.crossOrigin = 'anonymous';
+    bgVideo.loop = true;
+    bgVideo.muted = true;
+    bgVideo.playsInline = true;
+    videoElementRef.current = bgVideo;
+
+    bgVideo.addEventListener('loadeddata', () => {
+      const videoTex = new THREE.VideoTexture(bgVideo);
+      videoTex.colorSpace = THREE.SRGBColorSpace;
+      screenMaterial.map = videoTex;
+      screenMaterial.needsUpdate = true;
+      setHasActiveVideo(true);
+      bgVideo.play().catch(() => {});
+    });
+
+    bgVideo.addEventListener('error', () => {
+      screenMaterial.map = summaryScreenTexture;
+      screenMaterial.needsUpdate = true;
+      setHasActiveVideo(false);
+    });
 
     plazaGroup.add(screenPivot);
     scene.add(plazaGroup);
@@ -1999,7 +2330,7 @@ export default function PavilhaoCPPSPage() {
         policyIndex: rIdx,
         policy: room.policy,
         roleTitle: roleTitle1,
-        actionLabel: 'Monitorando indicadores e planos territoriais'
+        actionLabel: 'Monitorando indicadores e planos municipais'
       };
       visitorsGroup.add(worker1.personGroup);
       visitorHitMeshes.push(worker1.hitBox);
@@ -2042,7 +2373,7 @@ export default function PavilhaoCPPSPage() {
           policyIndex: rIdx,
           policy: room.policy,
           roleTitle: roleTitle2,
-          actionLabel: 'Articulando ações com as Gerências Distritais'
+          actionLabel: 'Articulando ações na rede municipal'
         };
         visitorsGroup.add(worker2.personGroup);
         visitorHitMeshes.push(worker2.hitBox);
@@ -2073,7 +2404,7 @@ export default function PavilhaoCPPSPage() {
       const worldPos = room.center.clone().add(localOffset);
       obs.personGroup.position.copy(worldPos);
 
-      const lookTarget = room.center.clone().add(new THREE.Vector3(-ROOM_SIZE / 2, 0.16, -3.1));
+      const lookTarget = room.center.clone().add(new THREE.Vector3(-ROOM_SIZE / 2, 0.16, -3.35));
       const angleToArt = Math.atan2(lookTarget.x - worldPos.x, lookTarget.z - worldPos.z);
       obs.personGroup.rotation.y = angleToArt;
 
@@ -2083,7 +2414,7 @@ export default function PavilhaoCPPSPage() {
         policyIndex: rIdx,
         policy: room.policy,
         roleTitle: obsRole,
-        actionLabel: 'Analisando acervo territorial na sala'
+        actionLabel: 'Analisando painel resumo da política na sala'
       };
       visitorsGroup.add(obs.personGroup);
       visitorHitMeshes.push(obs.hitBox);
@@ -2122,7 +2453,7 @@ export default function PavilhaoCPPSPage() {
         policyIndex: startRoomIdx,
         policy,
         roleTitle,
-        actionLabel: 'Em deslocamento pelo circuito das políticas'
+        actionLabel: 'Em deslocamento entre as salas da CPPS'
       };
 
       visitorsGroup.add(walker.personGroup);
@@ -2167,9 +2498,9 @@ export default function PavilhaoCPPSPage() {
         type: 'visitor',
         policyIndex: -2,
         policy: pol,
-        roleTitle: idx < 2 ? 'Coordenação CPPS / DAPS POA' : 'Equipe Territorial • SMS POA',
+        roleTitle: idx < 2 ? 'Coordenação CPPS / DAPS POA' : 'Equipe Municipal • SMS POA',
         actionLabel:
-          idx < 2 ? 'Acompanhando painel geral no pátio central' : 'Conversando na esplanada do pavilhão'
+          idx < 2 ? 'Acompanhando painel geral no pátio central' : 'Conversando na esplanada'
       };
 
       visitorsGroup.add(v.personGroup);
@@ -2190,7 +2521,7 @@ export default function PavilhaoCPPSPage() {
         phase: idx * 1.9,
         basePos: plazaVisitor.pos.clone(),
         baseRotY: rot,
-        roleTitle: idx < 2 ? 'Coordenação CPPS / DAPS POA' : 'Equipe Territorial • SMS POA',
+        roleTitle: idx < 2 ? 'Coordenação CPPS / DAPS POA' : 'Equipe Municipal • SMS POA',
         policy: pol
       });
     });
@@ -2204,12 +2535,13 @@ export default function PavilhaoCPPSPage() {
       controls,
       roomObjects,
       artworkMeshes,
+      bannerMeshes,
       walkwayStrips,
       visitorHitMeshes,
       screenPlane,
       addFrameToRoom: (policyIdx: number, policyObj: Policy, photoObj: PhotoItem, slotIdx: number) => {
         const rObj = roomObjects[policyIdx];
-        if (rObj) createFramedArtwork(policyObj, photoObj, slotIdx, rObj.group);
+        if (rObj) createFramedArtwork(policyIdx, policyObj, photoObj, slotIdx, rObj.group);
       }
     };
 
@@ -2256,9 +2588,25 @@ export default function PavilhaoCPPSPage() {
           x: Math.min(e.clientX, window.innerWidth - 270),
           y: Math.min(e.clientY, window.innerHeight - 100),
           tag: 'Pátio Central • CPPS POA',
-          title: 'Telão de Vídeo-Resumo das 17 Políticas',
-          sub: 'Clique para ampliar ou carregar vídeo (.mp4)',
+          title: 'Telão Institucional das 17 Políticas',
+          sub: 'Clique para assistir em tela ampla ou carregar vídeo (.mp4)',
           color: '#76c7c0'
+        });
+        return;
+      }
+
+      const bannerHits = raycaster.intersectObjects(bannerMeshes, false);
+      if (bannerHits.length > 0) {
+        const { policy } = bannerHits[0].object.userData as { policy: Policy };
+        renderer.domElement.style.cursor = 'pointer';
+        setTooltip({
+          visible: true,
+          x: Math.min(e.clientX, window.innerWidth - 270),
+          y: Math.min(e.clientY, window.innerHeight - 100),
+          tag: `Banner Resumo • ${policy.number}`,
+          title: `Atuação: ${policy.shortTitle}`,
+          sub: 'Clique para ler o resumo completo e as entregas da área',
+          color: policy.accent
         });
         return;
       }
@@ -2290,7 +2638,7 @@ export default function PavilhaoCPPSPage() {
           visible: true,
           x: Math.min(e.clientX, window.innerWidth - 270),
           y: Math.min(e.clientY, window.innerHeight - 100),
-          tag: `Ala ${policy.number} • Circuito CPPS`,
+          tag: `Sala ${policy.number} • CPPS`,
           title: policy.title,
           sub: 'Clique para aproximar a câmera nesta sala',
           color: policy.accent
@@ -2324,11 +2672,22 @@ export default function PavilhaoCPPSPage() {
         return;
       }
 
+      const bannerHits = raycaster.intersectObjects(bannerMeshes, false);
+      if (bannerHits.length > 0) {
+        setIsAutoTour(false);
+        const { policyIndex } = bannerHits[0].object.userData as { policyIndex: number };
+        setSelectedBannerPolicyIndex(policyIndex);
+        return;
+      }
+
       const artHits = raycaster.intersectObjects(artworkMeshes, false);
       if (artHits.length > 0) {
         setIsAutoTour(false);
-        const { policy, photo } = artHits[0].object.userData as { policy: Policy; photo: PhotoItem };
-        setSelectedArtwork({ policy, photo });
+        const { policyIndex, photoIndex } = artHits[0].object.userData as {
+          policyIndex: number;
+          photoIndex: number;
+        };
+        setSelectedArtwork({ policyIndex, photoIndex });
         return;
       }
 
@@ -2390,7 +2749,7 @@ export default function PavilhaoCPPSPage() {
         offCtx.fillStyle = '#f7efe4';
         offCtx.font = 'bold 46px Georgia, serif';
         offCtx.fillText('17 Políticas Públicas de Saúde', 56, 175);
-        offCtx.fillText('nos Territórios de Porto Alegre', 56, 232);
+        offCtx.fillText('de Porto Alegre', 56, 232);
 
         offCtx.fillStyle = '#d6c5b3';
         offCtx.font = '22px sans-serif';
@@ -2420,7 +2779,7 @@ export default function PavilhaoCPPSPage() {
 
         offCtx.fillStyle = p.accent;
         offCtx.font = 'bold 22px sans-serif';
-        offCtx.fillText(`ALA ${p.number} DE 17 • PANORAMA TERRITORIAL`, 84, 105);
+        offCtx.fillText(`SALA ${p.number} DE 17 • REDE MUNICIPAL SUS POA`, 84, 105);
 
         offCtx.fillStyle = '#f7efe4';
         offCtx.font = 'bold 40px Georgia, serif';
@@ -2445,7 +2804,7 @@ export default function PavilhaoCPPSPage() {
 
         offCtx.fillStyle = p.accent;
         offCtx.font = 'bold 19px sans-serif';
-        offCtx.fillText(`📍 ${p.territoryDefault}`, 84, 385);
+        offCtx.fillText('Secretaria Municipal de Saúde • Porto Alegre/RS', 84, 385);
       }
 
       offCtx.fillStyle = 'rgba(255,255,255,0.18)';
@@ -2564,10 +2923,33 @@ export default function PavilhaoCPPSPage() {
       domEl.removeEventListener('pointermove', onPointerMove);
       domEl.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('resize', onResize);
+      bgVideo.pause();
       renderer.dispose();
       if (container.contains(domEl)) container.removeChild(domEl);
     };
   }, []);
+
+  const handleLoadCustomVideo = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const objUrl = URL.createObjectURL(f);
+    setVideoSrc(objUrl);
+    setHasActiveVideo(true);
+
+    if (videoElementRef.current && sceneObjectsRef.current.screenPlane) {
+      const bgVid = videoElementRef.current;
+      bgVid.src = objUrl;
+      bgVid.load();
+      bgVid.play().catch(() => {});
+      const vTex = new THREE.VideoTexture(bgVid);
+      vTex.colorSpace = THREE.SRGBColorSpace;
+      const mat = sceneObjectsRef.current.screenPlane.material as THREE.MeshBasicMaterial;
+      mat.map = vTex;
+      mat.needsUpdate = true;
+    }
+
+    showToast('🎬 Vídeo carregado no telão central!');
+  };
 
   const handleAddPhotoSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -2579,14 +2961,13 @@ export default function PavilhaoCPPSPage() {
       formUrl.trim() ||
       generateArtworkDataURL(
         targetPolicy,
-        { title: formTitle, territory: formTerritory, motif: 'sunburst' },
+        { title: formTitle, motif: 'sunburst' },
         targetPolicy.photos.length
       );
 
     const newPhoto: PhotoItem = {
       title: formTitle.trim(),
-      territory: formTerritory.trim(),
-      date: 'Acervo Atualizado • Porto Alegre/RS',
+      date: 'Porto Alegre • RS',
       description: formDesc.trim(),
       credits: formCredits.trim() || 'Acervo CPPS / SMS Porto Alegre',
       imageUrl: finalImg
@@ -2605,7 +2986,6 @@ export default function PavilhaoCPPSPage() {
 
     setCuratorModalOpen(false);
     setFormTitle('');
-    setFormTerritory('');
     setFormDesc('');
     setFormCredits('');
     setFormUrl('');
@@ -2614,76 +2994,16 @@ export default function PavilhaoCPPSPage() {
     showToast(`✅ Foto pendurada na sala "${targetPolicy.shortTitle}"!`);
   };
 
-  const handleExportJSON = () => {
-    const payload = policies.map((p) => ({
-      id: p.id,
-      numero: p.number,
-      politica: p.title,
-      diretriz: p.directive,
-      cor: p.color,
-      obras: p.photos
-    }));
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'acervo-galeria-cpps-poa.json';
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast('📁 JSON do acervo CPPS exportado!');
-  };
-
-  const handleImportJSON = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      try {
-        const resultText = ev.target?.result as string;
-        const imported = JSON.parse(resultText);
-        if (!Array.isArray(imported)) throw new Error('Invalid JSON');
-        setPolicies((prev) =>
-          prev.map((pol, idx) => {
-            const match = imported[idx];
-            if (!match || !Array.isArray(match.obras)) return pol;
-            const newObras = match.obras.slice(pol.photos.length);
-            const mappedObras: PhotoItem[] = newObras.map((obra: Record<string, string>, offset: number) => {
-              const photoObj: PhotoItem = {
-                title: obra.title || obra.titulo || 'Registro Territorial',
-                territory: obra.territory || obra.territorio || pol.territoryDefault,
-                date: obra.date || obra.data || 'Porto Alegre, RS',
-                description: obra.description || obra.relato || '',
-                credits: obra.credits || obra.creditos || 'Acervo CPPS',
-                imageUrl:
-                  obra.imageUrl ||
-                  generateArtworkDataURL(
-                    pol,
-                    { title: obra.title || 'Obra', territory: pol.territoryDefault, motif: 'sunburst' },
-                    pol.photos.length + offset
-                  )
-              };
-              if (sceneObjectsRef.current.addFrameToRoom) {
-                sceneObjectsRef.current.addFrameToRoom(idx, pol, photoObj, pol.photos.length + offset);
-              }
-              return photoObj;
-            });
-            return {
-              ...pol,
-              photos: [...pol.photos, ...mappedObras]
-            };
-          })
-        );
-        showToast('✅ Acervo JSON importado para as salas 3D!');
-      } catch {
-        showToast('⚠️ Não foi possível ler o arquivo JSON.');
-      }
-    };
-    reader.readAsText(file);
-  };
-
   const activePolicy = activeIndex >= 0 ? policies[activeIndex] : null;
   const totalTourSteps = policies.length + 2;
   const tourProgressPct = Math.round(((tourStep + 1) / totalTourSteps) * 100);
+
+  const modalPolicy = selectedArtwork ? policies[selectedArtwork.policyIndex] : null;
+  const modalPhoto =
+    modalPolicy && selectedArtwork ? modalPolicy.photos[selectedArtwork.photoIndex] : null;
+
+  const bannerPolicy =
+    selectedBannerPolicyIndex !== null ? policies[selectedBannerPolicyIndex] : null;
 
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-[#1c1713] text-[#f7efe4] select-none font-sans">
@@ -2708,7 +3028,7 @@ export default function PavilhaoCPPSPage() {
       )}
 
       <header className="fixed top-4 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
-        <div className="bg-[#221b16]/85 backdrop-blur-md border border-amber-200/20 shadow-xl rounded-2xl px-4 py-3 flex items-center gap-3.5 pointer-events-auto max-w-xl">
+        <div className="bg-[#221b16]/85 backdrop-blur-md border border-amber-200/20 shadow-xl rounded-2xl px-4 py-3 flex items-center gap-3.5 pointer-events-auto">
           <button
             onClick={() => setSidebarOpen((v) => !v)}
             title="Alternar menu das 17 políticas"
@@ -2723,8 +3043,8 @@ export default function PavilhaoCPPSPage() {
                 DAPS / SMS Porto Alegre
               </span>
             </div>
-            <h1 className="text-sm sm:text-lg font-bold text-stone-100 leading-tight font-serif">
-              PAVILHÃO CPPS — Galeria das 17 Políticas
+            <h1 className="text-lg sm:text-xl font-bold text-stone-100 leading-tight font-serif tracking-wide">
+              CPPS
             </h1>
           </div>
         </div>
@@ -2739,12 +3059,12 @@ export default function PavilhaoCPPSPage() {
             }`}
           >
             {isAutoTour ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 text-amber-400" />}
-            <span>{isAutoTour ? 'Pausar Tour' : 'Iniciar Tour Automático'}</span>
+            <span>{isAutoTour ? 'Pausar Tour' : 'Tour Automático'}</span>
           </button>
 
           <button
             onClick={() => setShowVisitors((v) => !v)}
-            title="Mostrar ou ocultar equipes técnicas na galeria"
+            title="Mostrar ou ocultar equipes técnicas"
             className={`backdrop-blur-md px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 border transition active:scale-95 shadow-lg ${
               showVisitors
                 ? 'bg-[#221b16]/85 hover:bg-stone-800/90 text-amber-200 border-amber-300/30'
@@ -2763,7 +3083,7 @@ export default function PavilhaoCPPSPage() {
             className="bg-[#221b16]/85 backdrop-blur-md hover:bg-stone-800/90 text-stone-100 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 border border-stone-200/20 transition active:scale-95 shadow-lg"
           >
             <MonitorPlay className="w-4 h-4 text-emerald-400" />
-            <span className="hidden sm:inline">Vídeo-Resumo</span>
+            <span className="hidden sm:inline">Vídeo Central</span>
           </button>
 
           <button
@@ -2771,7 +3091,7 @@ export default function PavilhaoCPPSPage() {
             className="bg-[#221b16]/85 backdrop-blur-md hover:bg-stone-800/90 text-stone-100 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 border border-amber-300/25 transition active:scale-95 shadow-lg"
           >
             <Home className="w-4 h-4 text-amber-400" />
-            <span className="hidden md:inline">Visão Aérea</span>
+            <span className="hidden md:inline">Visão Geral</span>
           </button>
 
           <button
@@ -2796,10 +3116,10 @@ export default function PavilhaoCPPSPage() {
         <div className="p-4 border-b border-stone-200/15">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
-              Alas Temáticas (17)
+              Políticas Públicas (17)
             </span>
             <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 font-semibold">
-              {totalWorksCount} obras
+              {totalWorksCount} fotos
             </span>
           </div>
           <div className="relative">
@@ -2807,7 +3127,7 @@ export default function PavilhaoCPPSPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filtrar política ou território..."
+              placeholder="Filtrar política..."
               className="w-full bg-stone-950/60 border border-stone-200/15 rounded-xl pl-8 pr-3 py-2 text-xs text-stone-100 placeholder-stone-400 focus:outline-none focus:border-amber-400/60"
             />
             <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-2.5" />
@@ -2837,12 +3157,7 @@ export default function PavilhaoCPPSPage() {
                   >
                     {policy.number}
                   </span>
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold truncate">{policy.title}</div>
-                    <div className="text-[10px] text-stone-400 truncate">
-                      {policy.territoryDefault}
-                    </div>
-                  </div>
+                  <div className="text-xs font-semibold truncate">{policy.title}</div>
                 </div>
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-stone-950/60 text-stone-300 shrink-0 flex items-center gap-1">
                   {policy.photos.length} <Camera className="w-3 h-3" />
@@ -2850,19 +3165,6 @@ export default function PavilhaoCPPSPage() {
               </button>
             );
           })}
-        </div>
-
-        <div className="p-3 border-t border-stone-200/10 bg-stone-950/30 flex items-center justify-between gap-2">
-          <label className="text-xs font-semibold text-stone-300 hover:text-amber-200 cursor-pointer flex items-center gap-1 transition">
-            <Upload className="w-3.5 h-3.5" /> Importar JSON
-            <input type="file" accept="application/json" onChange={handleImportJSON} className="hidden" />
-          </label>
-          <button
-            onClick={handleExportJSON}
-            className="text-xs font-semibold text-amber-300 hover:text-amber-200 flex items-center gap-1 transition"
-          >
-            <Download className="w-3.5 h-3.5" /> Exportar JSON
-          </button>
         </div>
       </aside>
 
@@ -2884,20 +3186,20 @@ export default function PavilhaoCPPSPage() {
               <div className="flex items-center gap-2">
                 <span className="text-[10px] uppercase tracking-widest text-amber-300/90 font-bold">
                   {activeIndex === -1
-                    ? 'Visão Panorâmica do Circuito CPPS (17 Alas Conectadas)'
+                    ? 'Visão Panorâmica • CPPS Porto Alegre'
                     : activeIndex === -2
                     ? 'Pátio Central • Apresentação Geral'
-                    : `Ala ${activePolicy?.number} de 17 • ${activePolicy?.territoryDefault}`}
+                    : `Política ${activePolicy?.number} de 17 • Rede Municipal`}
                 </span>
                 {isAutoTour && (
                   <span className="text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500 text-stone-950 font-extrabold">
-                    Tour Guiado Ativo
+                    Tour Ativo
                   </span>
                 )}
               </div>
               <div className="text-xs sm:text-sm font-bold text-stone-100 truncate">
                 {activeIndex === -1
-                  ? 'Pavilhão Territorial — Atenção Primária à Saúde de Porto Alegre'
+                  ? 'Coordenação de Políticas Públicas de Saúde — SMS Porto Alegre'
                   : activeIndex === -2
                   ? 'Telão Institucional — Panorama das 17 Políticas Públicas de Saúde'
                   : activePolicy?.title}
@@ -2906,6 +3208,16 @@ export default function PavilhaoCPPSPage() {
           </div>
 
           <div className="flex items-center gap-1.5 pl-3 border-l border-stone-200/15 shrink-0">
+            {activePolicy && (
+              <button
+                onClick={() => setSelectedBannerPolicyIndex(activeIndex)}
+                title="Ler resumo completo da área"
+                className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-[11px] font-semibold text-amber-200 flex items-center gap-1 transition"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Resumo</span>
+              </button>
+            )}
             <select
               value={tourSpeedMs}
               onChange={(e) => setTourSpeedMs(Number(e.target.value))}
@@ -2939,10 +3251,10 @@ export default function PavilhaoCPPSPage() {
 
         <p className="text-xs text-stone-200/90 leading-relaxed bg-stone-950/45 rounded-xl px-3 py-2 border border-stone-200/10">
           {activeIndex === -1
-            ? 'Todas as 17 salas contam com estações de trabalho da gestão e são interligadas por passarelas percorridas pelas equipes técnicas na esplanada arborizada junto à Orla.'
+            ? 'Todas as 17 políticas públicas contam com salas conectadas, banner resumo na parede esquerda, registros fotográficos e estações de trabalho.'
             : activeIndex === -2
-            ? 'Síntese da Coordenação de Políticas Públicas de Saúde (CPPS/DAPS): promovendo equidade, acesso universal e cuidado integral nos territórios.'
-            : activePolicy?.directive}
+            ? 'Síntese da Coordenação de Políticas Públicas de Saúde (CPPS/DAPS): promovendo equidade, acesso universal e cuidado integral em Porto Alegre.'
+            : activePolicy?.summary}
         </p>
 
         {isAutoTour && (
@@ -2955,7 +3267,107 @@ export default function PavilhaoCPPSPage() {
         )}
       </div>
 
-      {selectedArtwork && (
+      {/* Modal de Leitura Ampla do Banner Resumo */}
+      {bannerPolicy && selectedBannerPolicyIndex !== null && (
+        <div
+          onClick={() => setSelectedBannerPolicyIndex(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[#221b16]/95 border border-amber-300/30 rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]"
+          >
+            <div
+              style={{ backgroundColor: bannerPolicy.color }}
+              className="px-6 py-5 flex items-start justify-between gap-4 text-stone-950"
+            >
+              <div>
+                <span className="text-[11px] font-extrabold uppercase tracking-widest opacity-85">
+                  Painel Curatorial • Política {bannerPolicy.number} de 17
+                </span>
+                <h2 className="text-xl sm:text-2xl font-bold font-serif leading-tight mt-0.5 text-white">
+                  {bannerPolicy.title}
+                </h2>
+              </div>
+              <button
+                onClick={() => setSelectedBannerPolicyIndex(null)}
+                className="p-2 rounded-xl bg-black/25 hover:bg-black/40 text-white transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-5">
+              <div>
+                <h3
+                  style={{ color: bannerPolicy.accent }}
+                  className="text-xs font-bold uppercase tracking-wider mb-1.5"
+                >
+                  Diretriz Estratégica
+                </h3>
+                <p className="text-sm text-stone-200/90 leading-relaxed">
+                  {bannerPolicy.directive}
+                </p>
+              </div>
+
+              <div className="bg-stone-950/55 border border-stone-200/10 rounded-2xl p-4">
+                <h3
+                  style={{ color: bannerPolicy.accent }}
+                  className="text-xs font-bold uppercase tracking-wider mb-1.5"
+                >
+                  Resumo das Ações Realizadas
+                </h3>
+                <p className="text-sm text-stone-100 leading-relaxed">
+                  {bannerPolicy.summary}
+                </p>
+              </div>
+
+              <div>
+                <h3
+                  style={{ color: bannerPolicy.accent }}
+                  className="text-xs font-bold uppercase tracking-wider mb-2.5"
+                >
+                  Principais Frentes e Entregas
+                </h3>
+                <ul className="space-y-2">
+                  {bannerPolicy.highlights.map((item, idx) => (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-2.5 text-sm text-stone-200 bg-stone-900/50 rounded-xl px-3.5 py-2.5 border border-stone-200/10"
+                    >
+                      <span
+                        style={{ backgroundColor: bannerPolicy.accent }}
+                        className="w-2 h-2 rounded-full mt-1.5 shrink-0"
+                      />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <div className="px-6 py-4 bg-stone-950/60 border-t border-stone-200/10 flex items-center justify-between">
+              <span className="text-xs text-stone-400">
+                CPPS / DAPS • Secretaria Municipal de Saúde de Porto Alegre
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    const nextIdx = (selectedBannerPolicyIndex + 1) % policies.length;
+                    setSelectedBannerPolicyIndex(nextIdx);
+                    focusRoom(nextIdx, false);
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-bold transition"
+                >
+                  Próxima Política →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {modalPolicy && modalPhoto && selectedArtwork && (
         <div
           onClick={() => setSelectedArtwork(null)}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
@@ -2964,22 +3376,54 @@ export default function PavilhaoCPPSPage() {
             onClick={(e) => e.stopPropagation()}
             className="bg-[#221b16]/95 border border-amber-300/25 rounded-3xl max-w-4xl w-full overflow-hidden shadow-2xl grid grid-cols-1 md:grid-cols-12 max-h-[90vh]"
           >
-            <div className="md:col-span-7 bg-stone-950/90 flex items-center justify-center p-4 sm:p-6 min-h-[260px]">
+            <div className="md:col-span-7 bg-stone-950/90 flex flex-col items-center justify-center p-4 sm:p-6 min-h-[260px] relative">
               <img
-                src={selectedArtwork.photo.imageUrl}
-                alt={selectedArtwork.photo.title}
-                className="max-h-[65vh] w-auto object-contain rounded-xl shadow-2xl border border-amber-200/20"
+                src={modalPhoto.imageUrl}
+                alt={modalPhoto.title}
+                className="max-h-[60vh] w-auto object-contain rounded-xl shadow-2xl border border-amber-200/20"
               />
+
+              {modalPolicy.photos.length > 1 && (
+                <div className="mt-4 flex items-center gap-3">
+                  <button
+                    onClick={() =>
+                      setSelectedArtwork({
+                        policyIndex: selectedArtwork.policyIndex,
+                        photoIndex:
+                          (selectedArtwork.photoIndex - 1 + modalPolicy.photos.length) %
+                          modalPolicy.photos.length
+                      })
+                    }
+                    className="px-3 py-1.5 rounded-xl bg-stone-800/90 hover:bg-stone-700 text-xs font-semibold text-stone-200 flex items-center gap-1 transition"
+                  >
+                    <ChevronLeft className="w-4 h-4" /> Anterior
+                  </button>
+                  <span className="text-xs text-stone-400 font-medium">
+                    Foto {selectedArtwork.photoIndex + 1} de {modalPolicy.photos.length}
+                  </span>
+                  <button
+                    onClick={() =>
+                      setSelectedArtwork({
+                        policyIndex: selectedArtwork.policyIndex,
+                        photoIndex: (selectedArtwork.photoIndex + 1) % modalPolicy.photos.length
+                      })
+                    }
+                    className="px-3 py-1.5 rounded-xl bg-stone-800/90 hover:bg-stone-700 text-xs font-semibold text-stone-200 flex items-center gap-1 transition"
+                  >
+                    Próxima <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="md:col-span-5 p-6 flex flex-col justify-between overflow-y-auto">
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <span
-                    style={{ backgroundColor: selectedArtwork.policy.color }}
+                    style={{ backgroundColor: modalPolicy.color }}
                     className="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider text-stone-950"
                   >
-                    {selectedArtwork.policy.number} • {selectedArtwork.policy.shortTitle}
+                    {modalPolicy.number} • {modalPolicy.shortTitle}
                   </span>
                   <button
                     onClick={() => setSelectedArtwork(null)}
@@ -2989,25 +3433,21 @@ export default function PavilhaoCPPSPage() {
                   </button>
                 </div>
 
-                <div className="text-xs font-semibold text-amber-300/90 mt-4 flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5" /> {selectedArtwork.photo.territory}
-                </div>
-
-                <h2 className="text-xl sm:text-2xl font-bold text-stone-100 mt-1.5 leading-snug font-serif">
-                  {selectedArtwork.photo.title}
+                <h2 className="text-xl sm:text-2xl font-bold text-stone-100 mt-4 leading-snug font-serif">
+                  {modalPhoto.title}
                 </h2>
 
-                <p className="text-xs text-stone-400 mt-1">{selectedArtwork.photo.date}</p>
+                <p className="text-xs text-stone-400 mt-1">{modalPhoto.date}</p>
 
                 <div className="h-px bg-stone-200/15 my-4" />
 
                 <p className="text-sm text-stone-200/90 leading-relaxed">
-                  {selectedArtwork.photo.description}
+                  {modalPhoto.description}
                 </p>
               </div>
 
               <div className="mt-6 pt-4 border-t border-stone-200/10 flex items-center justify-between text-xs text-stone-400">
-                <span>{selectedArtwork.photo.credits}</span>
+                <span>{modalPhoto.credits}</span>
                 <span className="text-amber-300/80 font-medium">SUS Porto Alegre</span>
               </div>
             </div>
@@ -3042,7 +3482,7 @@ export default function PavilhaoCPPSPage() {
             </div>
 
             <div className="p-5 bg-stone-950/80 flex flex-col items-center justify-center">
-              {!customMp4Url ? (
+              {!hasActiveVideo ? (
                 <canvas
                   ref={modalCanvasRef}
                   width={960}
@@ -3051,7 +3491,7 @@ export default function PavilhaoCPPSPage() {
                 />
               ) : (
                 <video
-                  src={customMp4Url}
+                  src={videoSrc}
                   controls
                   autoPlay
                   className="w-full max-h-[54vh] rounded-2xl border border-amber-300/20 shadow-2xl bg-black"
@@ -3066,22 +3506,16 @@ export default function PavilhaoCPPSPage() {
                   <input
                     type="file"
                     accept="video/mp4,video/webm"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) {
-                        setCustomMp4Url(URL.createObjectURL(f));
-                        showToast('🎬 Vídeo institucional carregado no telão!');
-                      }
-                    }}
+                    onChange={handleLoadCustomVideo}
                     className="hidden"
                   />
                 </label>
-                {customMp4Url && (
+                {hasActiveVideo && (
                   <button
-                    onClick={() => setCustomMp4Url(null)}
+                    onClick={() => setHasActiveVideo(false)}
                     className="bg-stone-800 hover:bg-stone-700 text-stone-200 px-3 py-2 rounded-xl text-xs font-semibold transition"
                   >
-                    Voltar à Apresentação Animada
+                    Ver Painel Institucional
                   </button>
                 )}
               </div>
@@ -3094,7 +3528,7 @@ export default function PavilhaoCPPSPage() {
                 }}
                 className="bg-amber-500 hover:bg-amber-400 text-stone-950 px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-lg transition"
               >
-                <Sparkles className="w-4 h-4" /> Iniciar Passeio pelas 17 Alas →
+                <Sparkles className="w-4 h-4" /> Iniciar Passeio pelas 17 Salas →
               </button>
             </div>
           </div>
@@ -3113,10 +3547,10 @@ export default function PavilhaoCPPSPage() {
             <div className="flex items-center justify-between pb-3 border-b border-stone-200/15">
               <div>
                 <span className="text-[11px] font-bold uppercase tracking-widest text-amber-300">
-                  Modo Curadoria
+                  Curadoria CPPS
                 </span>
                 <h2 className="text-xl font-bold text-stone-100 font-serif">
-                  Pendurar Nova Fotografia na Sala
+                  Adicionar Fotografia na Sala
                 </h2>
               </div>
               <button
@@ -3130,7 +3564,7 @@ export default function PavilhaoCPPSPage() {
             <form onSubmit={handleAddPhotoSubmit} className="mt-4 space-y-3.5">
               <div>
                 <label className="block text-xs font-semibold text-stone-300 mb-1">
-                  1. Escolha a Política Pública (Ala do Pavilhão)
+                  1. Escolha a Política Pública
                 </label>
                 <select
                   value={formPolicyIdx}
@@ -3171,58 +3605,43 @@ export default function PavilhaoCPPSPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-300 mb-1">
-                    3. Título da Obra
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formTitle}
-                    onChange={(e) => setFormTitle(e.target.value)}
-                    placeholder="Ex.: Roda de Cuidado no Território"
-                    className="w-full bg-stone-950/75 border border-stone-200/20 rounded-xl px-3.5 py-2 text-xs text-stone-100 focus:outline-none focus:border-amber-400"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-stone-300 mb-1">
-                    4. Território / Gerência
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formTerritory}
-                    onChange={(e) => setFormTerritory(e.target.value)}
-                    placeholder="Ex.: GD Sul / Restinga"
-                    className="w-full bg-stone-950/75 border border-stone-200/20 rounded-xl px-3.5 py-2 text-xs text-stone-100 focus:outline-none focus:border-amber-400"
-                  />
-                </div>
-              </div>
-
               <div>
                 <label className="block text-xs font-semibold text-stone-300 mb-1">
-                  5. Relato / Legenda da Ação
+                  3. Título da Fotografia
                 </label>
-                <textarea
-                  rows={3}
+                <input
+                  type="text"
                   required
-                  value={formDesc}
-                  onChange={(e) => setFormDesc(e.target.value)}
-                  placeholder="Descreva o contexto da ação, unidade de saúde, participação comunitária..."
+                  value={formTitle}
+                  onChange={(e) => setFormTitle(e.target.value)}
+                  placeholder="Ex.: Roda de Cuidado na Atenção Primária"
                   className="w-full bg-stone-950/75 border border-stone-200/20 rounded-xl px-3.5 py-2 text-xs text-stone-100 focus:outline-none focus:border-amber-400"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-stone-300 mb-1">
-                  6. Créditos / Autoria
+                  4. Legenda / Descrição da Ação
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={formDesc}
+                  onChange={(e) => setFormDesc(e.target.value)}
+                  placeholder="Descreva o contexto da ação, participação comunitária, objetivos..."
+                  className="w-full bg-stone-950/75 border border-stone-200/20 rounded-xl px-3.5 py-2 text-xs text-stone-100 focus:outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-300 mb-1">
+                  5. Créditos / Autoria
                 </label>
                 <input
                   type="text"
                   value={formCredits}
                   onChange={(e) => setFormCredits(e.target.value)}
-                  placeholder="Ex.: Equipe e-Multi / Fotografia: Maria Silva"
+                  placeholder="Ex.: Acervo CPPS / SMS Porto Alegre"
                   className="w-full bg-stone-950/75 border border-stone-200/20 rounded-xl px-3.5 py-2 text-xs text-stone-100 focus:outline-none focus:border-amber-400"
                 />
               </div>
