@@ -189,7 +189,7 @@ const INITIAL_POLICIES: Policy[] = [
     directive:
       'Enfrentamento ao racismo institucional, cuidado integral às doenças prevalentes e valorização dos saberes de matriz africana.',
     summary:
-      'Fortalecimento da Política Municipal de Saúde Integral da População Negra com monitoramento do quesito raça/cor, qualificação da linha de cuidado da doença falciforme e articulação com territórios de matriz africana.',
+      'Fortalecimento da Política Nacional de Saúde Integral da População Negra com monitoramento do quesito raça/cor, qualificação da linha de cuidado da doença falciforme e articulação com territórios de matriz africana.',
     highlights: [
       'Qualificação do preenchimento do quesito raça/cor no e-SUS PEC',
       'Rodas de diálogo e educação permanente contra o racismo institucional',
@@ -393,7 +393,7 @@ const INITIAL_POLICIES: Policy[] = [
     highlights: [
       'Acolhimento garantido sem exigência de documentação migratória prévia',
       'Materiais informativos em espanhol, crioulo haitiano, francês e inglês',
-      'Mutirões de vacinação e vinculação em parceria com organizações de migrantes'
+      'Criação Programa Municipal de Mediadores Interculturais em Saúde'
     ],
     photos: [
       {
