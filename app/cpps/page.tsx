@@ -18,8 +18,22 @@ import {
   Sparkles,
   Film,
   Users,
-  FileText
+  FileText,
+  Layers
 } from 'lucide-react';
+
+type NucleusId = 'NEQ' | 'NPS' | 'NAPE';
+
+interface NucleusConfig {
+  id: NucleusId;
+  acronym: string;
+  name: string;
+  color: string;
+  accent: string;
+  center: [number, number];
+  summary: string;
+  highlights: string[];
+}
 
 interface PhotoItem {
   title: string;
@@ -32,12 +46,14 @@ interface PhotoItem {
 
 interface Policy {
   id: string;
+  nucleus: NucleusId;
   number: string;
   title: string;
   shortTitle: string;
   color: string;
   accent: string;
   pattern: 'ankara' | 'cartography' | 'grid' | 'prism';
+  gridSlot: [number, number];
   directive: string;
   summary: string;
   highlights: string[];
@@ -53,6 +69,15 @@ interface RoomObject {
   light: THREE.PointLight;
 }
 
+interface NucleusRoomObject {
+  nucleusIndex: number;
+  nucleus: NucleusConfig;
+  center: THREE.Vector3;
+  group: THREE.Group;
+  floorMesh: THREE.Mesh;
+  light: THREE.PointLight;
+}
+
 interface VisitorAgent {
   group: THREE.Group;
   leftLeg: THREE.Mesh;
@@ -61,8 +86,8 @@ interface VisitorAgent {
   rightArm: THREE.Mesh;
   head?: THREE.Mesh;
   mode: 'walk' | 'observe' | 'work';
-  roomIndex: number;
-  nextRoomIndex: number;
+  startPos: THREE.Vector3;
+  endPos: THREE.Vector3;
   progress: number;
   speed: number;
   phase: number;
@@ -85,11 +110,13 @@ interface SceneObjectsState {
   camera: THREE.OrthographicCamera | null;
   controls: OrbitControls | null;
   roomObjects: RoomObject[];
+  nucleusObjects: NucleusRoomObject[];
   artworkMeshes: THREE.Mesh[];
   bannerMeshes: THREE.Mesh[];
   walkwayStrips: THREE.Mesh[];
   visitorHitMeshes: THREE.Object3D[];
   screenPlane: THREE.Mesh | null;
+  centralFloorMesh: THREE.Mesh | null;
   desiredTarget: THREE.Vector3;
   desiredCameraPos: THREE.Vector3;
   desiredZoom: number;
@@ -99,17 +126,70 @@ interface SceneObjectsState {
 
 const DEFAULT_VIDEO_PATH = '/cpps/video-central.mp4';
 
+const NUCLEI: NucleusConfig[] = [
+  {
+    id: 'NEQ',
+    acronym: 'NEQ',
+    name: 'Núcleo de Equidades',
+    color: '#d97706',
+    accent: '#fbbf24',
+    center: [-16, 0],
+    summary:
+      'Articulação transversal das políticas de equidade no SUS Porto Alegre, enfrentando iniquidades raciais, sociais, de gênero, territoriais e migratórias.',
+    highlights: [
+      'Monitoramento do quesito raça/cor, identidade de gênero e vulnerabilidades',
+      'Apoio matricial às equipes de Consultório na Rua, PNAISP e Saúde Indígena',
+      'Acolhimento sem barreiras documentais para migrantes, refugiados e apátridas'
+    ]
+  },
+  {
+    id: 'NPS',
+    acronym: 'NPS',
+    name: 'Núcleo de Promoção de Saúde',
+    color: '#0d9488',
+    accent: '#2dd4bf',
+    center: [0, -16],
+    summary:
+      'Fomento a ambientes saudáveis, práticas integrativas, segurança alimentar, acessibilidade e prevenção às doenças e agravos não transmissíveis.',
+    highlights: [
+      'Expansão das PICS, hortos medicinais e fitoterapia na Atenção Primária',
+      'Linhas de cuidado de DANTS, vigilância nutricional e aleitamento',
+      'Integração intersetorial com a rede escolar via Programa Saúde na Escola'
+    ]
+  },
+  {
+    id: 'NAPE',
+    acronym: 'NAPE',
+    name: 'Núcleo de Ações Programáticas e Estratégicas',
+    color: '#2563eb',
+    accent: '#60a5fa',
+    center: [16, 0],
+    summary:
+      'Organização das linhas de cuidado por ciclos de vida, fortalecendo a atenção integral desde a primeira infância até o envelhecimento ativo.',
+    highlights: [
+      'Qualificação do pré-natal, planejamento reprodutivo e Pré-Natal do Parceiro',
+      'Acompanhamento da primeira infância com integração ao PIM na rede',
+      'Avaliação multidimensional da pessoa idosa e suporte às ILPIs'
+    ]
+  }
+];
+
 const INITIAL_POLICIES: Policy[] = [
+  // ==================== RAMO 1: NEQ (Núcleo de Equidades) ====================
   {
     id: 'pop-negra',
+    nucleus: 'NEQ',
     number: '01',
     title: 'Saúde da População Negra',
     shortTitle: 'População Negra',
     color: '#d97706',
     accent: '#fbbf24',
     pattern: 'ankara',
-    directive: 'Enfrentamento ao racismo institucional, cuidado integral às doenças prevalentes e valorização dos saberes de matriz africana.',
-    summary: 'Fortalecimento da Política Municipal de Saúde Integral da População Negra com monitoramento do quesito raça/cor, qualificação da linha de cuidado da doença falciforme e articulação com territórios de matriz africana.',
+    gridSlot: [-30, -16],
+    directive:
+      'Enfrentamento ao racismo institucional, cuidado integral às doenças prevalentes e valorização dos saberes de matriz africana.',
+    summary:
+      'Fortalecimento da Política Municipal de Saúde Integral da População Negra com monitoramento do quesito raça/cor, qualificação da linha de cuidado da doença falciforme e articulação com territórios de matriz africana.',
     highlights: [
       'Qualificação do preenchimento do quesito raça/cor no e-SUS PEC',
       'Rodas de diálogo e educação permanente contra o racismo institucional',
@@ -119,7 +199,8 @@ const INITIAL_POLICIES: Policy[] = [
       {
         title: 'Roda de Cuidado e Saberes de Terreiro',
         date: 'Porto Alegre • RS',
-        description: 'Ação integrada entre equipes de Atenção Primária e lideranças de matriz africana promovendo acolhimento e prevenção.',
+        description:
+          'Ação integrada entre equipes de Atenção Primária e lideranças de matriz africana promovendo acolhimento e prevenção.',
         credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/pop-negra/pop-negra-1.jpg'
@@ -127,7 +208,8 @@ const INITIAL_POLICIES: Policy[] = [
       {
         title: 'Equidade Racial na Atenção Primária',
         date: 'Porto Alegre • RS',
-        description: 'Qualificação do quesito raça/cor e monitoramento de indicadores de saúde materna e infantil na rede municipal.',
+        description:
+          'Qualificação do quesito raça/cor e monitoramento de indicadores de saúde materna e infantil na rede municipal.',
         credits: 'Equipe Técnica CPPS',
         motif: 'river',
         imageUrl: '/cpps/fotos/pop-negra/pop-negra-2.jpg'
@@ -136,14 +218,18 @@ const INITIAL_POLICIES: Policy[] = [
   },
   {
     id: 'pop-rua',
+    nucleus: 'NEQ',
     number: '02',
     title: 'Saúde da População em Situação de Rua',
-    shortTitle: 'Consultório na Rua',
+    shortTitle: 'População em Situação de Rua',
     color: '#0284c7',
     accent: '#38bdf8',
     pattern: 'cartography',
-    directive: 'Acesso sem barreiras através das equipes de Consultório na Rua (eCR), redução de danos e articulação intersetorial.',
-    summary: 'Ampliação do cuidado itinerante nos territórios urbanos com as equipes de Consultório na Rua, garantindo atendimento clínico, imunização, testagem rápida e vinculação contínua às Unidades de Saúde.',
+    gridSlot: [-30, -5.5],
+    directive:
+      'Acesso sem barreiras através das equipes de Consultório na Rua (eCR), redução de danos e articulação intersetorial.',
+    summary:
+      'Ampliação do cuidado itinerante nos territórios urbanos com as equipes de Consultório na Rua, garantindo atendimento clínico, imunização, testagem rápida e vinculação contínua às Unidades de Saúde.',
     highlights: [
       'Busca ativa e cuidado integral in loco pelas equipes de Consultório na Rua',
       'Ações de redução de danos, saúde bucal e rastreamento de tuberculose',
@@ -153,7 +239,8 @@ const INITIAL_POLICIES: Policy[] = [
       {
         title: 'Itinerário do Consultório na Rua',
         date: 'Porto Alegre • RS',
-        description: 'Atendimento multiprofissional in loco, testagem rápida, vacinação e vinculação à rede de cuidados.',
+        description:
+          'Atendimento multiprofissional in loco, testagem rápida, vacinação e vinculação à rede de cuidados.',
         credits: 'Equipes eCR / DAPS POA',
         motif: 'river',
         imageUrl: '/cpps/fotos/pop-rua/pop-rua-1.jpg'
@@ -161,7 +248,8 @@ const INITIAL_POLICIES: Policy[] = [
       {
         title: 'Acolhimento e Redução de Danos',
         date: 'Porto Alegre • RS',
-        description: 'Escuta qualificada e garantia de direitos sociais e sanitários para pessoas em situação de rua.',
+        description:
+          'Escuta qualificada e garantia de direitos sociais e sanitários para pessoas em situação de rua.',
         credits: 'Acervo CPPS POA',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/pop-rua/pop-rua-2.jpg'
@@ -169,117 +257,19 @@ const INITIAL_POLICIES: Policy[] = [
     ]
   },
   {
-    id: 'saude-homem',
-    number: '03',
-    title: 'Saúde do Homem',
-    shortTitle: 'Saúde do Homem',
-    color: '#2563eb',
-    accent: '#60a5fa',
-    pattern: 'grid',
-    directive: 'Ampliação do acesso aos serviços de saúde, pré-natal do parceiro, prevenção de agravos crônicos e paternidade ativa.',
-    summary: 'Estratégias de acolhimento para superar barreiras culturais de acesso dos homens à Atenção Primária, com destaque para o Pré-Natal do Parceiro, rastreamento cardiovascular e paternidade cuidadora.',
-    highlights: [
-      'Implementação do Guia do Pré-Natal do Parceiro nas Unidades de Saúde',
-      'Ações territoriais voltadas a trabalhadores urbanos e prevenção de agravos',
-      'Promoção da paternidade ativa e redução de causas externas'
-    ],
-    photos: [
-      {
-        title: 'Pré-Natal do Parceiro nas Unidades de Saúde',
-        date: 'Porto Alegre • RS',
-        description: 'Incentivo à participação ativa dos homens no acompanhamento gestacional e autocuidado.',
-        credits: 'Acervo CPPS / SMS POA',
-        motif: 'sunburst',
-        imageUrl: '/cpps/fotos/saude-homem/saude-homem-1.jpg'
-      },
-      {
-        title: 'Promoção da Saúde e Autocuidado Masculino',
-        date: 'Porto Alegre • RS',
-        description: 'Busca ativa e educação em saúde voltada aos trabalhadores urbanos em todo o município.',
-        credits: 'APS Porto Alegre',
-        motif: 'circles',
-        imageUrl: '/cpps/fotos/saude-homem/saude-homem-2.jpg'
-      }
-    ]
-  },
-  {
-    id: 'saude-lgbt',
-    number: '04',
-    title: 'Saúde da População LGBTQIAPN+',
-    shortTitle: 'Saúde LGBTQIAPN+',
-    color: '#9333ea',
-    accent: '#e879f9',
-    pattern: 'prism',
-    directive: 'Respeito ao nome social, acolhimento livre de discriminação e cuidado integral nos ambulatórios e unidades básicas.',
-    summary: 'Consolidação da rede de cuidado integral à população LGBTQIAPN+ em Porto Alegre, assegurando o uso efetivo do nome social, qualificação das equipes de APS e articulação com o Ambulatório Trans.',
-    highlights: [
-      'Capacitação das equipes sobre uso do nome social e acolhimento sem estigma',
-      'Ampliação do acesso à prevenção combinada e saúde sexual integral',
-      'Articulação entre Atenção Primária e atenção especializada transdisciplinar'
-    ],
-    photos: [
-      {
-        title: 'Acolhimento Integral e Respeito à Diversidade',
-        date: 'Porto Alegre • RS',
-        description: 'Formação permanente das equipes de saúde para atendimento humanizado da população LGBTQIAPN+.',
-        credits: 'Acervo CPPS / SMS POA',
-        motif: 'prism',
-        imageUrl: '/cpps/fotos/lgbt/saude-lgbt-1.jpg'
-      },
-      {
-        title: 'Visibilidade e Cuidado na Rede Municipal',
-        date: 'Porto Alegre • RS',
-        description: 'Prevenção combinada, orientação em saúde e promoção de cidadania no SUS.',
-        credits: 'Equipe CPPS POA',
-        motif: 'sunburst',
-        imageUrl: '/cpps/fotos/lgbt/saude-lgbt-2.jpg'
-      }
-    ]
-  },
-  {
-    id: 'saude-ppl',
-    number: '05',
-    title: 'Saúde da População Privada de Liberdade (PPL)',
-    shortTitle: 'Saúde PPL / PNAISP',
-    color: '#475569',
-    accent: '#94a3b8',
-    pattern: 'grid',
-    directive: 'Garantia do direito constitucional à saúde no sistema prisional por meio das equipes de Atenção Primária Prisional.',
-    summary: 'Execução da PNAISP com equipes de Atenção Primária Prisional atuando no rastreamento de agravos transmissíveis, saúde mental e vinculação dos egressos às Unidades de Saúde dos territórios.',
-    highlights: [
-      'Rastreamento sistemático de tuberculose, HIV, sífilis e hepatites virais',
-      'Atendimento clínico, odontológico e em saúde mental nas unidades prisionais',
-      'Fluxo de saída segura e continuidade do cuidado na rede municipal'
-    ],
-    photos: [
-      {
-        title: 'Atenção Primária nas Unidades Prisionais',
-        date: 'Porto Alegre • RS',
-        description: 'Rastreamento de tuberculose, saúde mental e acompanhamento clínico contínuo.',
-        credits: 'Equipes PNAISP / SMS POA',
-        motif: 'circles',
-        imageUrl: '/cpps/fotos/ppl/saude-ppl-1.jpg'
-      },
-      {
-        title: 'Articulação de Rede e Saída Segura',
-        date: 'Porto Alegre • RS',
-        description: 'Continuidade do cuidado na transição para as Unidades de Saúde de referência do município.',
-        credits: 'Acervo CPPS POA',
-        motif: 'river',
-        imageUrl: '/cpps/fotos/ppl/saude-ppl-2.jpg'
-      }
-    ]
-  },
-  {
     id: 'saude-indigena',
-    number: '06',
-    title: 'Saúde Indígena',
+    nucleus: 'NEQ',
+    number: '03',
+    title: 'Saúde da População Indígena',
     shortTitle: 'Saúde Indígena',
     color: '#b45309',
     accent: '#f59e0b',
     pattern: 'ankara',
-    directive: 'Atenção diferenciada respeitando a interculturalidade, medicinas tradicionais e povos indígenas de Porto Alegre.',
-    summary: 'Atuação conjunta entre equipes de referência da Atenção Primária e lideranças Kaingang, Guarani e Charrua em Porto Alegre, integrando práticas tradicionais e cuidado longitudinal nos territórios.',
+    gridSlot: [-30, 5.5],
+    directive:
+      'Atenção diferenciada respeitando a interculturalidade, medicinas tradicionais e povos indígenas de Porto Alegre.',
+    summary:
+      'Atuação conjunta entre equipes de referência da Atenção Primária e lideranças Kaingang, Guarani e Charrua em Porto Alegre, integrando práticas tradicionais e cuidado longitudinal nos territórios.',
     highlights: [
       'Atenção diferenciada respeitando cosmologias e medicinas tradicionais',
       'Acompanhamento materno-infantil, vacinação e segurança alimentar nas aldeias',
@@ -289,7 +279,8 @@ const INITIAL_POLICIES: Policy[] = [
       {
         title: 'Cuidado Intercultural junto aos Povos Indígenas',
         date: 'Porto Alegre • RS',
-        description: 'Diálogo entre equipes multiprofissionais e lideranças espirituais indígenas.',
+        description:
+          'Diálogo entre equipes multiprofissionais e lideranças espirituais indígenas.',
         credits: 'Acervo CPPS / SMS POA',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/indigena/saude-indigena-1.jpg'
@@ -297,7 +288,8 @@ const INITIAL_POLICIES: Policy[] = [
       {
         title: 'Soberania Alimentar e Plantas Medicinais',
         date: 'Porto Alegre • RS',
-        description: 'Valorização das hortas tradicionais e cuidado materno-infantil nas comunidades.',
+        description:
+          'Valorização das hortas tradicionais e cuidado materno-infantil nas comunidades.',
         credits: 'Equipe Saúde Indígena POA',
         motif: 'river',
         imageUrl: '/cpps/fotos/indigena/saude-indigena-2.jpg'
@@ -305,117 +297,99 @@ const INITIAL_POLICIES: Policy[] = [
     ]
   },
   {
-    id: 'dants',
-    number: '07',
-    title: 'DANTS e Promoção da Saúde',
-    shortTitle: 'DANTS',
-    color: '#0d9488',
-    accent: '#2dd4bf',
-    pattern: 'cartography',
-    directive: 'Prevenção e controle das Doenças e Agravos Não Transmissíveis, estímulo à atividade física e ambientes saudáveis.',
-    summary: 'Qualificação das linhas de cuidado de hipertensão e diabetes na Atenção Primária aliada à expansão das práticas corporais, grupos de caminhada e Academias da Saúde nos territórios.',
+    id: 'saude-ppl',
+    nucleus: 'NEQ',
+    number: '04',
+    title: 'Saúde das Pessoas Privadas de Liberdade (PPL)',
+    shortTitle: 'Saúde PPL / PNAISP',
+    color: '#475569',
+    accent: '#94a3b8',
+    pattern: 'grid',
+    gridSlot: [-30, 16],
+    directive:
+      'Garantia do direito constitucional à saúde no sistema prisional por meio das equipes de Atenção Primária Prisional.',
+    summary:
+      'Execução da PNAISP com equipes de Atenção Primária Prisional atuando no rastreamento de agravos transmissíveis, saúde mental e vinculação dos egressos às Unidades de Saúde dos territórios.',
     highlights: [
-      'Estratificação de risco e acompanhamento longitudinal de hipertensos e diabéticos',
-      'Grupos de atividade física e práticas corporais nas Unidades e Academias da Saúde',
-      'Ações intersetoriais de promoção de ambientes urbanos ativos e saudáveis'
+      'Rastreamento sistemático de tuberculose, HIV, sífilis e hepatites virais',
+      'Atendimento clínico, odontológico e em saúde mental nas unidades prisionais',
+      'Fluxo de saída segura e continuidade do cuidado na rede municipal'
     ],
     photos: [
       {
-        title: 'Grupos de Caminhada e Práticas Corporais',
+        title: 'Atenção Primária nas Unidades Prisionais',
         date: 'Porto Alegre • RS',
-        description: 'Promoção da saúde cardiovascular e convivência comunitária na rede municipal.',
-        credits: 'Academias da Saúde / SMS POA',
-        motif: 'river',
-        imageUrl: '/cpps/fotos/dants/dants-1.jpg'
+        description:
+          'Rastreamento de tuberculose, saúde mental e acompanhamento clínico contínuo.',
+        credits: 'Equipes PNAISP / SMS POA',
+        motif: 'circles',
+        imageUrl: '/cpps/fotos/ppl/saude-ppl-1.jpg'
       },
       {
-        title: 'Monitoramento e Cuidado às Condições Crônicas',
+        title: 'Articulação de Rede e Saída Segura',
         date: 'Porto Alegre • RS',
-        description: 'Linha de cuidado integrada para hipertensão e diabetes na Atenção Primária.',
+        description:
+          'Continuidade do cuidado na transição para as Unidades de Saúde de referência do município.',
         credits: 'Acervo CPPS POA',
-        motif: 'circles',
-        imageUrl: '/cpps/fotos/dants/dants-2.jpg'
+        motif: 'river',
+        imageUrl: '/cpps/fotos/ppl/saude-ppl-2.jpg'
       }
     ]
   },
   {
-    id: 'saude-mulher',
-    number: '08',
-    title: 'Saúde da Mulher',
-    shortTitle: 'Saúde da Mulher',
-    color: '#db2777',
-    accent: '#f472b6',
-    pattern: 'ankara',
-    directive: 'Atenção integral em todas as fases da vida, planejamento reprodutivo, pré-natal qualificado e prevenção do câncer.',
-    summary: 'Fortalecimento da linha de cuidado materno-infantil e dos direitos sexuais e reprodutivos, ampliando o acesso ao pré-natal de risco habitual, inserção de DIU na APS e rastreamento oncológico.',
-    highlights: [
-      'Ampliação da oferta de planejamento reprodutivo e inserção de DIU nas US',
-      'Qualificação do pré-natal, vinculação à maternidade e rodas de gestantes',
-      'Busca ativa para rastreamento precoce do câncer de mama e colo uterino'
-    ],
-    photos: [
-      {
-        title: 'Rodas de Gestantes e Vínculo Materno',
-        date: 'Porto Alegre • RS',
-        description: 'Preparação para o parto humanizado, aleitamento materno e fortalecimento da rede de apoio.',
-        credits: 'Acervo CPPS / SMS POA',
-        motif: 'sunburst',
-        imageUrl: '/cpps/fotos/mulher/saude-mulher-1.jpg'
-      },
-      {
-        title: 'Prevenção e Diagnóstico Precoce',
-        date: 'Porto Alegre • RS',
-        description: 'Acesso ampliado ao rastreamento do câncer de mama e colo do útero nas unidades de saúde.',
-        credits: 'APS Porto Alegre',
-        motif: 'circles',
-        imageUrl: '/cpps/fotos/mulher/saude-mulher-2.jpg'
-      }
-    ]
-  },
-  {
-    id: 'saude-pcd',
-    number: '09',
-    title: 'Saúde da Pessoa com Deficiência (PCD)',
-    shortTitle: 'Saúde PCD',
-    color: '#0369a1',
-    accent: '#38bdf8',
+    id: 'saude-lgbt',
+    nucleus: 'NEQ',
+    number: '05',
+    title: 'Saúde da População LGBTQIAPN+',
+    shortTitle: 'Saúde LGBTQIAPN+',
+    color: '#9333ea',
+    accent: '#e879f9',
     pattern: 'prism',
-    directive: 'Acessibilidade comunicacional e arquitetônica, reabilitação e inclusão social plena nos serviços de saúde.',
-    summary: 'Articulação da Rede de Cuidados à Pessoa com Deficiência em Porto Alegre, promovendo acessibilidade nas Unidades de Saúde, qualificação em Libras e integração com serviços de reabilitação.',
+    gridSlot: [-16, 14],
+    directive:
+      'Respeito ao nome social, acolhimento livre de discriminação e cuidado integral nos ambulatórios e unidades básicas.',
+    summary:
+      'Consolidação da rede de cuidado integral à população LGBTQIAPN+ em Porto Alegre, assegurando o uso efetivo do nome social, qualificação das equipes de APS e articulação com o Ambulatório Trans.',
     highlights: [
-      'Formação de trabalhadores em Libras e acessibilidade comunicacional',
-      'Fluxos integrados entre Atenção Primária e Centros Especializados em Reabilitação',
-      'Acompanhamento domiciliar e dispensação de órteses, próteses e meios auxiliares'
+      'Capacitação das equipes sobre uso do nome social e acolhimento sem estigma',
+      'Ampliação do acesso à prevenção combinada e saúde sexual integral',
+      'Articulação entre Atenção Primária e atenção especializada transdisciplinar'
     ],
     photos: [
       {
-        title: 'Acolhimento Acessível e Comunicação Inclusiva',
+        title: 'Acolhimento Integral e Respeito à Diversidade',
         date: 'Porto Alegre • RS',
-        description: 'Capacitação de equipes em Libras e fluxos prioritários na Atenção Primária.',
+        description:
+          'Formação permanente das equipes de saúde para atendimento humanizado da população LGBTQIAPN+.',
         credits: 'Acervo CPPS / SMS POA',
         motif: 'prism',
-        imageUrl: '/cpps/fotos/pcd/saude-pcd-1.jpg'
+        imageUrl: '/cpps/fotos/lgbt/saude-lgbt-1.jpg'
       },
       {
-        title: 'Cuidado Domiciliar e Tecnologia Assistiva',
+        title: 'Visibilidade e Cuidado na Rede Municipal',
         date: 'Porto Alegre • RS',
-        description: 'Articulação entre Unidades de Saúde e serviços especializados de reabilitação.',
+        description:
+          'Prevenção combinada, orientação em saúde e promoção de cidadania no SUS.',
         credits: 'Equipe CPPS POA',
-        motif: 'circles',
-        imageUrl: '/cpps/fotos/pcd/saude-pcd-2.jpg'
+        motif: 'sunburst',
+        imageUrl: '/cpps/fotos/lgbt/saude-lgbt-2.jpg'
       }
     ]
   },
   {
     id: 'saude-imigrantes',
-    number: '10',
-    title: 'Saúde dos Imigrantes, Refugiados e Apátridas',
-    shortTitle: 'Imigrantes e Refugiados',
+    nucleus: 'NEQ',
+    number: '06',
+    title: 'Saúde da Pessoa Imigrante, Refugiada e Apátrida',
+    shortTitle: 'Pessoa Imigrante',
     color: '#059669',
     accent: '#34d399',
     pattern: 'cartography',
-    directive: 'Garantia de acesso universal ao SUS independente de situação documental, com mediação cultural e linguística.',
-    summary: 'Garantia do princípio da universalidade do SUS para populações migrantes e refugiadas, com produção de materiais multilíngues, sensibilização das recepções e mutirões territoriais de saúde.',
+    gridSlot: [-16, -14],
+    directive:
+      'Garantia de acesso universal ao SUS independente de situação documental, com mediação cultural e linguística.',
+    summary:
+      'Garantia do princípio da universalidade do SUS para populações migrantes e refugiadas, com produção de materiais multilíngues, sensibilização das recepções e mutirões territoriais de saúde.',
     highlights: [
       'Acolhimento garantido sem exigência de documentação migratória prévia',
       'Materiais informativos em espanhol, crioulo haitiano, francês e inglês',
@@ -425,7 +399,8 @@ const INITIAL_POLICIES: Policy[] = [
       {
         title: 'Cartilhas Multilíngues e Acolhimento Sem Fronteiras',
         date: 'Porto Alegre • RS',
-        description: 'Materiais em espanhol, crioulo haitiano, francês e inglês facilitando o acesso às Unidades de Saúde.',
+        description:
+          'Materiais em espanhol, crioulo haitiano, francês e inglês facilitando o acesso às Unidades de Saúde.',
         credits: 'Acervo CPPS / SMS POA',
         motif: 'river',
         imageUrl: '/cpps/fotos/imigrante/saude-imigrantes-1.jpg'
@@ -433,169 +408,41 @@ const INITIAL_POLICIES: Policy[] = [
       {
         title: 'Mutirão de Vacinação e Cidadania',
         date: 'Porto Alegre • RS',
-        description: 'Integração entre saúde, assistência social e associações de migrantes em Porto Alegre.',
+        description:
+          'Integração entre saúde, assistência social e associações de migrantes em Porto Alegre.',
         credits: 'APS Porto Alegre',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/imigrante/saude-imigrantes-2.jpg'
       }
     ]
   },
-  {
-    id: 'pessoa-idosa',
-    number: '11',
-    title: 'Saúde da Pessoa Idosa',
-    shortTitle: 'Pessoa Idosa',
-    color: '#ca8a04',
-    accent: '#facc15',
-    pattern: 'ankara',
-    directive: 'Envelhecimento ativo e saudável, avaliação multidimensional da pessoa idosa e suporte às ILPIs.',
-    summary: 'Promoção da autonomia e funcionalidade da pessoa idosa por meio da Caderneta de Saúde da Pessoa Idosa, grupos comunitários de memória ativa e apoio matricial às Instituições de Longa Permanência.',
-    highlights: [
-      'Avaliação multidimensional e identificação de vulnerabilidade clínico-funcional',
-      'Acompanhamento matricial das equipes de APS junto às ILPIs do município',
-      'Grupos de convivência, prevenção de quedas e estímulo cognitivo'
-    ],
-    photos: [
-      {
-        title: 'Grupos de Convivência e Memória Ativa',
-        date: 'Porto Alegre • RS',
-        description: 'Atividades de estímulo cognitivo, prevenção de quedas e fortalecimento de vínculos comunitários.',
-        credits: 'Acervo CPPS / SMS POA',
-        motif: 'sunburst',
-        imageUrl: '/cpps/fotos/idoso/pessoa-idosa-1.jpg'
-      },
-      {
-        title: 'Cuidado Integral nas Instituições de Longa Permanência',
-        date: 'Porto Alegre • RS',
-        description: 'Acompanhamento matricial das equipes de Atenção Primária junto às ILPIs.',
-        credits: 'Equipe CPPS POA',
-        motif: 'circles',
-        imageUrl: '/cpps/fotos/idoso/pessoa-idosa-2.jpg'
-      }
-    ]
-  },
-  {
-    id: 'saude-crianca',
-    number: '12',
-    title: 'Saúde da Criança',
-    shortTitle: 'Saúde da Criança',
-    color: '#ea580c',
-    accent: '#fb923c',
-    pattern: 'prism',
-    directive: 'Puericultura, incentivo ao aleitamento materno, cobertura vacinal e desenvolvimento integral na primeira infância.',
-    summary: 'Cuidado integral na primeira infância com foco na puericultura multiprofissional, vigilância do desenvolvimento infantil, atualização do calendário vacinal e apoio às redes de aleitamento materno.',
-    highlights: [
-      'Acompanhamento longitudinal do crescimento e marcos do desenvolvimento',
-      'Busca ativa vacinal e integração com a rede de proteção da primeira infância',
-      'Ações territoriais de incentivo ao aleitamento materno exclusivo'
-    ],
-    photos: [
-      {
-        title: 'Acompanhamento do Crescimento e Desenvolvimento',
-        date: 'Porto Alegre • RS',
-        description: 'Consultas compartilhadas de puericultura e orientação lúdica às famílias.',
-        credits: 'Acervo CPPS / SMS POA',
-        motif: 'sunburst',
-        imageUrl: '/cpps/fotos/crianca/saude-crianca-1.jpg'
-      },
-      {
-        title: 'Apoio ao Aleitamento Materno na Rede',
-        date: 'Porto Alegre • RS',
-        description: 'Mobilização comunitária pelo aleitamento materno exclusivo até os seis meses.',
-        credits: 'APS Porto Alegre',
-        motif: 'circles',
-        imageUrl: '/cpps/fotos/crianca/saude-crianca-2.jpg'
-      }
-    ]
-  },
-  {
-    id: 'adolescente-jovem',
-    number: '13',
-    title: 'Saúde do Adolescente e Jovem',
-    shortTitle: 'Adolescente e Jovem',
-    color: '#4f46e5',
-    accent: '#818cf8',
-    pattern: 'prism',
-    directive: 'Protagonismo juvenil, saúde sexual e reprodutiva, prevenção às violências e articulação com as escolas públicas.',
-    summary: 'Aproximação entre Unidades de Saúde e juventudes através do Programa Saúde na Escola (PSE), garantindo escuta sigilosa, educação em saúde sexual e reprodutiva e prevenção às violências.',
-    highlights: [
-      'Oficinas participativas nas escolas públicas via Programa Saúde na Escola',
-      'Acolhimento qualificado com garantia de sigilo e autonomia nas US',
-      'Promoção da saúde mental juvenil e projetos de vida nos territórios'
-    ],
-    photos: [
-      {
-        title: 'Diálogos na Escola: Saúde e Projeto de Vida',
-        date: 'Porto Alegre • RS',
-        description: 'Oficinas participativas conduzidas pelas equipes de saúde dentro do Programa Saúde na Escola.',
-        credits: 'PSE / CPPS Porto Alegre',
-        motif: 'prism',
-        imageUrl: '/cpps/fotos/adolescente-jovem-1.jpg'
-      },
-      {
-        title: 'Acolhimento Jovem nas Unidades Básicas',
-        date: 'Porto Alegre • RS',
-        description: 'Escuta sigilosa e sem julgamentos para adolescentes na Atenção Primária.',
-        credits: 'Acervo CPPS POA',
-        motif: 'sunburst',
-        imageUrl: '/cpps/fotos/adolescente-jovem-2.jpg'
-      }
-    ]
-  },
-  {
-    id: 'saude-mental',
-    number: '14',
-    title: 'Saúde Mental na Atenção Primária (RAPS)',
-    shortTitle: 'Saúde Mental / RAPS',
-    color: '#0891b2',
-    accent: '#22d3ee',
-    pattern: 'cartography',
-    directive: 'Cuidado em liberdade, apoio matricial entre CAPS e Unidades de Saúde, e grupos terapêuticos comunitários.',
-    summary: 'Fortalecimento da Rede de Atenção Psicossocial (RAPS) com base no cuidado em liberdade, consolidando o apoio matricial entre CAPS, e-Multi e Unidades de Saúde e fomentando grupos comunitários.',
-    highlights: [
-      'Matriciamento regular entre CAPS, equipes e-Multi e Atenção Primária',
-      'Rodas de terapia comunitária e grupos de escuta nos territórios',
-      'Fomento a iniciativas de economia solidária e protagonismo dos usuários'
-    ],
-    photos: [
-      {
-        title: 'Terapia Comunitária e Rodas de Escuta',
-        date: 'Porto Alegre • RS',
-        description: 'Espaços coletivos de acolhimento ao sofrimento psíquico e fortalecimento de redes solidárias.',
-        credits: 'Acervo CPPS / RAPS POA',
-        motif: 'river',
-        imageUrl: '/cpps/fotos/saude-mental-1.jpg'
-      },
-      {
-        title: 'Cuidado em Liberdade e Economia Solidária',
-        date: 'Porto Alegre • RS',
-        description: 'Oficinas de arte, geração de renda e protagonismo dos usuários da RAPS.',
-        credits: 'SMS Porto Alegre',
-        motif: 'circles',
-        imageUrl: '/cpps/fotos/saude-mental-2.jpg'
-      }
-    ]
-  },
+
+  // ==================== RAMO 2: NPS (Núcleo de Promoção de Saúde) ====================
   {
     id: 'pics',
-    number: '15',
-    title: 'Práticas Integrativas e Complementares (PICS)',
-    shortTitle: 'PICS',
+    nucleus: 'NPS',
+    number: '07',
+    title: 'PICS e Plantas Medicinais',
+    shortTitle: 'PICS / Plantas Medicinais',
     color: '#16a34a',
     accent: '#4ade80',
     pattern: 'ankara',
-    directive: 'Fitoterapia, auriculoterapia, meditação, yoga e hortas comunitárias ampliando os recursos terapêuticos do SUS.',
-    summary: 'Expansão das Práticas Integrativas e Complementares no SUS Porto Alegre, qualificando profissionais em auriculoterapia, fitoterapia e práticas corporais e fomentando hortos medicinais comunitários.',
+    gridSlot: [-21, -28],
+    directive:
+      'Fitoterapia, plantas medicinais, auriculoterapia, meditação e hortos comunitários ampliando os recursos terapêuticos do SUS.',
+    summary:
+      'Expansão das Práticas Integrativas e Complementares e do uso racional de plantas medicinais no SUS Porto Alegre, qualificando profissionais em auriculoterapia e fitoterapia e fomentando hortos comunitários.',
     highlights: [
-      'Oferta de auriculoterapia, acupuntura e práticas mente-corpo nas US',
       'Implantação de hortos medicinais e educação popular em fitoterapia',
+      'Oferta de auriculoterapia, acupuntura e práticas mente-corpo nas US',
       'Cuidado integrativo voltado tanto aos usuários quanto aos trabalhadores do SUS'
     ],
     photos: [
       {
         title: 'Horto Medicinal Comunitário e Fitoterapia',
         date: 'Porto Alegre • RS',
-        description: 'Cultivo compartilhado de plantas medicinais e educação popular em saúde.',
+        description:
+          'Cultivo compartilhado de plantas medicinais e educação popular em saúde.',
         credits: 'Acervo CPPS / SMS POA',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/pics/pics-1.jpg'
@@ -603,7 +450,8 @@ const INITIAL_POLICIES: Policy[] = [
       {
         title: 'Auriculoterapia e Cuidado Integral',
         date: 'Porto Alegre • RS',
-        description: 'Oferta de práticas integrativas para usuários e trabalhadores da Atenção Primária.',
+        description:
+          'Oferta de práticas integrativas para usuários e trabalhadores da Atenção Primária.',
         credits: 'Rede PICS POA',
         motif: 'circles',
         imageUrl: '/cpps/fotos/pics/pics-2.jpg'
@@ -611,15 +459,99 @@ const INITIAL_POLICIES: Policy[] = [
     ]
   },
   {
+    id: 'dants',
+    nucleus: 'NPS',
+    number: '08',
+    title: 'DANTS (Doenças e Agravos Não Transmissíveis)',
+    shortTitle: 'DANTS',
+    color: '#0d9488',
+    accent: '#2dd4bf',
+    pattern: 'cartography',
+    gridSlot: [-10.5, -28],
+    directive:
+      'Prevenção e controle das Doenças e Agravos Não Transmissíveis, estímulo à atividade física e ambientes saudáveis.',
+    summary:
+      'Qualificação das linhas de cuidado de hipertensão e diabetes na Atenção Primária aliada à expansão das práticas corporais, grupos de caminhada e Academias da Saúde nos territórios.',
+    highlights: [
+      'Estratificação de risco e acompanhamento longitudinal de hipertensos e diabéticos',
+      'Grupos de atividade física e práticas corporais nas Unidades e Academias da Saúde',
+      'Ações intersetoriais de promoção de ambientes urbanos ativos e saudáveis'
+    ],
+    photos: [
+      {
+        title: 'Grupos de Caminhada e Práticas Corporais',
+        date: 'Porto Alegre • RS',
+        description:
+          'Promoção da saúde cardiovascular e convivência comunitária na rede municipal.',
+        credits: 'Academias da Saúde / SMS POA',
+        motif: 'river',
+        imageUrl: '/cpps/fotos/dants/dants-1.jpg'
+      },
+      {
+        title: 'Monitoramento e Cuidado às Condições Crônicas',
+        date: 'Porto Alegre • RS',
+        description:
+          'Linha de cuidado integrada para hipertensão e diabetes na Atenção Primária.',
+        credits: 'Acervo CPPS POA',
+        motif: 'circles',
+        imageUrl: '/cpps/fotos/dants/dants-2.jpg'
+      }
+    ]
+  },
+  {
+    id: 'saude-pcd',
+    nucleus: 'NPS',
+    number: '09',
+    title: 'Saúde da Pessoa com Deficiência (PCD)',
+    shortTitle: 'Saúde PCD',
+    color: '#0369a1',
+    accent: '#38bdf8',
+    pattern: 'prism',
+    gridSlot: [0, -28],
+    directive:
+      'Acessibilidade comunicacional e arquitetônica, reabilitação e inclusão social plena nos serviços de saúde.',
+    summary:
+      'Articulação da Rede de Cuidados à Pessoa com Deficiência em Porto Alegre, promovendo acessibilidade nas Unidades de Saúde, qualificação em Libras e integração com serviços de reabilitação.',
+    highlights: [
+      'Formação de trabalhadores em Libras e acessibilidade comunicacional',
+      'Fluxos integrados entre Atenção Primária e Centros Especializados em Reabilitação',
+      'Acompanhamento domiciliar e dispensação de órteses, próteses e meios auxiliares'
+    ],
+    photos: [
+      {
+        title: 'Acolhimento Acessível e Comunicação Inclusiva',
+        date: 'Porto Alegre • RS',
+        description:
+          'Capacitação de equipes em Libras e fluxos prioritários na Atenção Primária.',
+        credits: 'Acervo CPPS / SMS POA',
+        motif: 'prism',
+        imageUrl: '/cpps/fotos/pcd/saude-pcd-1.jpg'
+      },
+      {
+        title: 'Cuidado Domiciliar e Tecnologia Assistiva',
+        date: 'Porto Alegre • RS',
+        description:
+          'Articulação entre Unidades de Saúde e serviços especializados de reabilitação.',
+        credits: 'Equipe CPPS POA',
+        motif: 'circles',
+        imageUrl: '/cpps/fotos/pcd/saude-pcd-2.jpg'
+      }
+    ]
+  },
+  {
     id: 'alimentacao-nutricao',
-    number: '16',
+    nucleus: 'NPS',
+    number: '10',
     title: 'Amamentação, Alimentação e Nutrição',
     shortTitle: 'Alimentação e Nutrição',
     color: '#65a30d',
     accent: '#a3e635',
     pattern: 'cartography',
-    directive: 'Promoção da alimentação adequada e saudável, vigilância nutricional e combate à insegurança alimentar.',
-    summary: 'Implementação da Política Nacional de Alimentação e Nutrição com foco na vigilância alimentar e nutricional (SISVAN), promoção do Guia Alimentar para a População Brasileira e apoio ao aleitamento.',
+    gridSlot: [10.5, -28],
+    directive:
+      'Promoção da alimentação adequada e saudável, apoio ao aleitamento materno e vigilância nutricional.',
+    summary:
+      'Implementação da Política Nacional de Alimentação e Nutrição com foco na vigilância alimentar e nutricional (SISVAN), promoção do Guia Alimentar para a População Brasileira e apoio ao aleitamento.',
     highlights: [
       'Vigilância alimentar e nutricional em todos os ciclos de vida na APS',
       'Oficinas culinárias e valorização de alimentos in natura e regionais',
@@ -629,7 +561,8 @@ const INITIAL_POLICIES: Policy[] = [
       {
         title: 'Oficinas Culinárias e Aproveitamento Integral',
         date: 'Porto Alegre • RS',
-        description: 'Educação alimentar e nutricional valorizando alimentos in natura e regionais.',
+        description:
+          'Educação alimentar e nutricional valorizando alimentos in natura e regionais.',
         credits: 'Acervo CPPS / e-Multi POA',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/nutricao/alimentacao-nutricao-1.jpg'
@@ -637,7 +570,8 @@ const INITIAL_POLICIES: Policy[] = [
       {
         title: 'Vigilância Alimentar e Nutricional na Rede',
         date: 'Porto Alegre • RS',
-        description: 'Acompanhamento nutricional desde a gestação até a pessoa idosa em todo o município.',
+        description:
+          'Acompanhamento nutricional desde a gestação até a pessoa idosa em todo o município.',
         credits: 'SMS Porto Alegre',
         motif: 'river',
         imageUrl: '/cpps/fotos/nutricao/alimentacao-nutricao-2.jpg'
@@ -645,46 +579,247 @@ const INITIAL_POLICIES: Policy[] = [
     ]
   },
   {
-    id: 'controle-tabaco',
-    number: '17',
-    title: 'Controle do Tabagismo e Prevenção às Violências',
-    shortTitle: 'Tabagismo e Cultura de Paz',
-    color: '#e11d48',
-    accent: '#fb7185',
+    id: 'programa-saude-escola',
+    nucleus: 'NPS',
+    number: '11',
+    title: 'Programa Saúde na Escola (PSE)',
+    shortTitle: 'Programa Saúde na Escola',
+    color: '#0891b2',
+    accent: '#22d3ee',
     pattern: 'grid',
-    directive: 'Grupos de apoio para cessação do tabagismo, vigilância de violências e promoção da cultura de paz.',
-    summary: 'Oferta descentralizada de grupos de cessação do tabagismo na Atenção Primária integrada à vigilância epidemiológica das violências e articulação da rede de proteção e cultura de paz.',
+    gridSlot: [21, -28],
+    directive:
+      'Integração permanente entre Unidades de Saúde e escolas públicas para prevenção, promoção da saúde e cultura de paz.',
+    summary:
+      'Articulação intersetorial entre Saúde e Educação nos territórios, desenvolvendo ações de verificação vacinal, saúde bucal, saúde ocular, prevenção às violências e protagonismo estudantil.',
     highlights: [
-      'Grupos terapêuticos e tratamento gratuito para cessação do tabagismo nas US',
-      'Qualificação da notificação e fluxo de cuidado às pessoas em situação de violência',
-      'Ações territoriais de promoção da cultura de paz e convivência comunitária'
+      'Ações pactuadas entre equipes de Atenção Primária e escolas pactuadas no PSE',
+      'Atualização vacinal, saúde bucal, avaliação antropométrica e saúde ocular',
+      'Rodas de conversa sobre prevenção às violências, saúde mental e cidadania'
     ],
     photos: [
       {
-        title: 'Grupos de Apoio para Parar de Fumar',
+        title: 'Integração Saúde e Educação nos Territórios',
         date: 'Porto Alegre • RS',
-        description: 'Abordagem cognitivo-comportamental e acompanhamento multiprofissional gratuito pelo SUS.',
-        credits: 'Acervo CPPS / SMS POA',
-        motif: 'circles',
-        imageUrl: '/cpps/fotos/controle-tabaco-1.jpg'
+        description:
+          'Oficinas educativas e promoção da saúde conduzidas pelas equipes de APS nas escolas.',
+        credits: 'PSE / CPPS Porto Alegre',
+        motif: 'prism',
+        imageUrl: '/cpps/fotos/pse/pse-1.jpg'
       },
       {
-        title: 'Rede de Cuidado e Cultura de Paz',
+        title: 'Prevenção e Protagonismo Estudantil',
         date: 'Porto Alegre • RS',
-        description: 'Articulação intersetorial para prevenção de violências e proteção integral.',
-        credits: 'SMS Porto Alegre',
+        description:
+          'Atividades lúdicas de cuidado coletivo, vacinação e cultura de paz no ambiente escolar.',
+        credits: 'Acervo CPPS POA',
+        motif: 'sunburst',
+        imageUrl: '/cpps/fotos/pse/pse-2.jpg'
+      }
+    ]
+  },
+
+  // ==================== RAMO 3: NAPE (Núcleo de Ações Programáticas e Estratégicas) ====================
+  {
+    id: 'saude-homem',
+    nucleus: 'NAPE',
+    number: '12',
+    title: 'Saúde do Homem',
+    shortTitle: 'Saúde do Homem',
+    color: '#2563eb',
+    accent: '#60a5fa',
+    pattern: 'grid',
+    gridSlot: [30, -16],
+    directive:
+      'Ampliação do acesso aos serviços de saúde, pré-natal do parceiro, prevenção de agravos crônicos e paternidade ativa.',
+    summary:
+      'Estratégias de acolhimento para superar barreiras culturais de acesso dos homens à Atenção Primária, com destaque para o Pré-Natal do Parceiro, rastreamento cardiovascular e paternidade cuidadora.',
+    highlights: [
+      'Implementação do Guia do Pré-Natal do Parceiro nas Unidades de Saúde',
+      'Ações territoriais voltadas a trabalhadores urbanos e prevenção de agravos',
+      'Promoção da paternidade ativa e redução de causas externas'
+    ],
+    photos: [
+      {
+        title: 'Pré-Natal do Parceiro nas Unidades de Saúde',
+        date: 'Porto Alegre • RS',
+        description:
+          'Incentivo à participação ativa dos homens no acompanhamento gestacional e autocuidado.',
+        credits: 'Acervo CPPS / SMS POA',
+        motif: 'sunburst',
+        imageUrl: '/cpps/fotos/saude-homem/saude-homem-1.jpg'
+      },
+      {
+        title: 'Promoção da Saúde e Autocuidado Masculino',
+        date: 'Porto Alegre • RS',
+        description:
+          'Busca ativa e educação em saúde voltada aos trabalhadores urbanos em todo o município.',
+        credits: 'APS Porto Alegre',
+        motif: 'circles',
+        imageUrl: '/cpps/fotos/saude-homem/saude-homem-2.jpg'
+      }
+    ]
+  },
+  {
+    id: 'saude-mulher',
+    nucleus: 'NAPE',
+    number: '13',
+    title: 'Saúde da Mulher',
+    shortTitle: 'Saúde da Mulher',
+    color: '#db2777',
+    accent: '#f472b6',
+    pattern: 'ankara',
+    gridSlot: [30, -5.5],
+    directive:
+      'Atenção integral em todas as fases da vida, planejamento reprodutivo, pré-natal qualificado e prevenção do câncer.',
+    summary:
+      'Fortalecimento da linha de cuidado materno-infantil e dos direitos sexuais e reprodutivos, ampliando o acesso ao pré-natal de risco habitual, inserção de DIU na APS e rastreamento oncológico.',
+    highlights: [
+      'Ampliação da oferta de planejamento reprodutivo e inserção de DIU nas US',
+      'Qualificação do pré-natal, vinculação à maternidade e rodas de gestantes',
+      'Busca ativa para rastreamento precoce do câncer de mama e colo uterino'
+    ],
+    photos: [
+      {
+        title: 'Rodas de Gestantes e Vínculo Materno',
+        date: 'Porto Alegre • RS',
+        description:
+          'Preparação para o parto humanizado, aleitamento materno e fortalecimento da rede de apoio.',
+        credits: 'Acervo CPPS / SMS POA',
+        motif: 'sunburst',
+        imageUrl: '/cpps/fotos/mulher/saude-mulher-1.jpg'
+      },
+      {
+        title: 'Prevenção e Diagnóstico Precoce',
+        date: 'Porto Alegre • RS',
+        description:
+          'Acesso ampliado ao rastreamento do câncer de mama e colo do útero nas unidades de saúde.',
+        credits: 'APS Porto Alegre',
+        motif: 'circles',
+        imageUrl: '/cpps/fotos/mulher/saude-mulher-2.jpg'
+      }
+    ]
+  },
+  {
+    id: 'saude-crianca-adolescente',
+    nucleus: 'NAPE',
+    number: '14',
+    title: 'Saúde da Criança e do Adolescente',
+    shortTitle: 'Criança e Adolescente',
+    color: '#ea580c',
+    accent: '#fb923c',
+    pattern: 'prism',
+    gridSlot: [30, 5.5],
+    directive:
+      'Cuidado integral desde o nascimento até a juventude: puericultura, cobertura vacinal, escuta sigilosa e protagonismo juvenil.',
+    summary:
+      'Acompanhamento longitudinal do crescimento e desenvolvimento infantil aliado ao acolhimento qualificado de adolescentes e jovens nas Unidades de Saúde, garantindo escuta sigilosa e proteção integral.',
+    highlights: [
+      'Puericultura multiprofissional, vigilância do desenvolvimento e busca ativa vacinal',
+      'Acolhimento jovem com garantia de sigilo, autonomia e saúde sexual integral',
+      'Articulação com a rede de proteção integral contra violências'
+    ],
+    photos: [
+      {
+        title: 'Puericultura e Desenvolvimento Integral',
+        date: 'Porto Alegre • RS',
+        description:
+          'Consultas compartilhadas de puericultura e orientação lúdica às famílias na rede municipal.',
+        credits: 'Acervo CPPS / SMS POA',
+        motif: 'sunburst',
+        imageUrl: '/cpps/fotos/crianca/saude-crianca-1.jpg'
+      },
+      {
+        title: 'Acolhimento Jovem nas Unidades Básicas',
+        date: 'Porto Alegre • RS',
+        description:
+          'Escuta sigilosa, protagonismo juvenil e promoção de saúde integral para adolescentes.',
+        credits: 'APS Porto Alegre',
         motif: 'prism',
-        imageUrl: '/cpps/fotos/controle-tabaco-2.jpg'
+        imageUrl: '/cpps/fotos/adolescente-jovem-2.jpg'
+      }
+    ]
+  },
+  {
+    id: 'primeira-infancia-melhor',
+    nucleus: 'NAPE',
+    number: '15',
+    title: 'Programa Primeira Infância Melhor (PIM)',
+    shortTitle: 'Primeira Infância Melhor',
+    color: '#4f46e5',
+    accent: '#818cf8',
+    pattern: 'cartography',
+    gridSlot: [30, 16],
+    directive:
+      'Atenção domiciliar às gestantes e crianças na primeira infância, fortalecendo vínculos familiares e o desenvolvimento infantil.',
+    summary:
+      'Atuação intersetorial no território com visitas domiciliares sistemáticas às famílias em situação de vulnerabilidade, articulando saúde, assistência social e educação para o desenvolvimento integral.',
+    highlights: [
+      'Visitas domiciliares semanais para estímulo ao desenvolvimento neuropsicomotor',
+      'Fortalecimento das competências familiares e vínculos afetivos na gestação',
+      'Integração direta entre visitadores do PIM e equipes de Saúde da Família'
+    ],
+    photos: [
+      {
+        title: 'Acompanhamento Domiciliar na Primeira Infância',
+        date: 'Porto Alegre • RS',
+        description:
+          'Atividades lúdicas e fortalecimento de vínculos familiares conduzidos pelas equipes do PIM.',
+        credits: 'PIM / CPPS Porto Alegre',
+        motif: 'sunburst',
+        imageUrl: '/cpps/fotos/pim/pim-1.jpg'
+      },
+      {
+        title: 'Rede Intersetorial pela Primeira Infância',
+        date: 'Porto Alegre • RS',
+        description:
+          'Articulação entre Unidades de Saúde, CRAS e escolas de educação infantil nos territórios.',
+        credits: 'Acervo CPPS POA',
+        motif: 'river',
+        imageUrl: '/cpps/fotos/pim/pim-2.jpg'
+      }
+    ]
+  },
+  {
+    id: 'pessoa-idosa',
+    nucleus: 'NAPE',
+    number: '16',
+    title: 'Saúde da Pessoa Idosa',
+    shortTitle: 'Saúde da Pessoa Idosa',
+    color: '#ca8a04',
+    accent: '#facc15',
+    pattern: 'ankara',
+    gridSlot: [16, 14],
+    directive:
+      'Envelhecimento ativo e saudável, avaliação multidimensional da pessoa idosa e suporte às ILPIs.',
+    summary:
+      'Promoção da autonomia e funcionalidade da pessoa idosa por meio da Caderneta de Saúde da Pessoa Idosa, grupos comunitários de memória ativa e apoio matricial às Instituições de Longa Permanência.',
+    highlights: [
+      'Avaliação multidimensional e identificação de vulnerabilidade clínico-funcional',
+      'Acompanhamento matricial das equipes de APS junto às ILPIs do município',
+      'Grupos de convivência, prevenção de quedas e estímulo cognitivo'
+    ],
+    photos: [
+      {
+        title: 'Grupos de Convivência e Memória Ativa',
+        date: 'Porto Alegre • RS',
+        description:
+          'Atividades de estímulo cognitivo, prevenção de quedas e fortalecimento de vínculos comunitários.',
+        credits: 'Acervo CPPS / SMS POA',
+        motif: 'sunburst',
+        imageUrl: '/cpps/fotos/idoso/pessoa-idosa-1.jpg'
+      },
+      {
+        title: 'Cuidado Integral nas Instituições de Longa Permanência',
+        date: 'Porto Alegre • RS',
+        description:
+          'Acompanhamento matricial das equipes de Atenção Primária junto às ILPIs.',
+        credits: 'Equipe CPPS POA',
+        motif: 'circles',
+        imageUrl: '/cpps/fotos/idoso/pessoa-idosa-2.jpg'
       }
     ]
   }
-];
-
-const GRID_SLOTS: [number, number][] = [
-  [-2, -1.5], [-1, -1.5], [0, -1.5], [1, -1.5], [2, -1.5],
-  [2, -0.5], [2, 0.5], [1.5, 1.5], [0.5, 1.5],
-  [-0.5, 1.5], [-1.5, 1.5], [-2, 0.5], [-2, -0.5],
-  [-1, -0.5], [1, -0.5], [1, 0.5], [-1, 0.5]
 ];
 
 const SKIN_TONES = ['#4a2e1b', '#6b4226', '#8d5524', '#c68642', '#e0ac69', '#f1c27d'];
@@ -736,29 +871,24 @@ function createPolicyBannerTexture(policy: Policy): THREE.CanvasTexture {
   canvas.height = 768;
   const ctx = canvas.getContext('2d')!;
 
-  // Fundo escuro quente estilo painel museográfico
   ctx.fillStyle = '#1b1410';
   ctx.fillRect(0, 0, 512, 768);
 
-  // Cabeçalho colorido da política
   ctx.fillStyle = policy.color;
   ctx.fillRect(0, 0, 512, 132);
 
-  // Moldura interna sutil
   ctx.strokeStyle = 'rgba(247, 239, 228, 0.25)';
   ctx.lineWidth = 4;
   ctx.strokeRect(14, 14, 484, 740);
 
-  // Tag superior e número
   ctx.fillStyle = '#18110c';
   ctx.font = 'bold 16px sans-serif';
-  ctx.fillText(`POLÍTICA ${policy.number} • CPPS / SMS POA`, 32, 42);
+  ctx.fillText(`${policy.nucleus} • POLÍTICA ${policy.number} • CPPS`, 32, 42);
 
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 26px Georgia, serif';
   wrapCanvasText(ctx, policy.shortTitle, 32, 82, 448, 30, 2);
 
-  // Seção: Síntese da Atuação
   ctx.fillStyle = policy.accent;
   ctx.font = 'bold 15px sans-serif';
   ctx.fillText('SÍNTESE DA ATUAÇÃO NA REDE', 32, 172);
@@ -767,7 +897,6 @@ function createPolicyBannerTexture(policy: Policy): THREE.CanvasTexture {
   ctx.font = '19px sans-serif';
   let cursorY = wrapCanvasText(ctx, policy.summary, 32, 204, 448, 27, 7);
 
-  // Linha divisória
   cursorY += 14;
   ctx.strokeStyle = policy.color;
   ctx.lineWidth = 2;
@@ -776,7 +905,6 @@ function createPolicyBannerTexture(policy: Policy): THREE.CanvasTexture {
   ctx.lineTo(480, cursorY);
   ctx.stroke();
 
-  // Seção: Principais Entregas / Frentes
   cursorY += 34;
   ctx.fillStyle = policy.accent;
   ctx.font = 'bold 15px sans-serif';
@@ -795,7 +923,6 @@ function createPolicyBannerTexture(policy: Policy): THREE.CanvasTexture {
     cursorY += 10;
   });
 
-  // Rodapé do banner
   ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
   ctx.fillRect(16, 704, 480, 48);
   ctx.fillStyle = policy.accent;
@@ -807,7 +934,12 @@ function createPolicyBannerTexture(policy: Policy): THREE.CanvasTexture {
   return tex;
 }
 
-function createFloorTexture(policy: Policy): THREE.CanvasTexture {
+function createFloorTexture(
+  color: string,
+  accent: string,
+  pattern: 'ankara' | 'cartography' | 'grid' | 'prism',
+  label: string
+): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 512;
@@ -822,11 +954,11 @@ function createFloorTexture(policy: Policy): THREE.CanvasTexture {
   }
 
   ctx.save();
-  ctx.strokeStyle = policy.color;
+  ctx.strokeStyle = color;
   ctx.lineWidth = 18;
   ctx.strokeRect(24, 24, 464, 464);
 
-  ctx.strokeStyle = policy.accent;
+  ctx.strokeStyle = accent;
   ctx.lineWidth = 4;
   ctx.setLineDash([14, 10]);
   ctx.strokeRect(46, 46, 420, 420);
@@ -834,11 +966,11 @@ function createFloorTexture(policy: Policy): THREE.CanvasTexture {
 
   ctx.save();
   ctx.translate(256, 256);
-  ctx.strokeStyle = policy.color;
-  ctx.fillStyle = policy.color;
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
   ctx.globalAlpha = 0.14;
 
-  if (policy.pattern === 'ankara') {
+  if (pattern === 'ankara') {
     for (let r = 40; r <= 160; r += 40) {
       ctx.lineWidth = 5;
       ctx.beginPath();
@@ -849,7 +981,7 @@ function createFloorTexture(policy: Policy): THREE.CanvasTexture {
       ctx.rotate(Math.PI / 6);
       ctx.fillRect(-6, 55, 12, 95);
     }
-  } else if (policy.pattern === 'cartography') {
+  } else if (pattern === 'cartography') {
     ctx.lineWidth = 4;
     for (let i = -140; i <= 140; i += 35) {
       ctx.beginPath();
@@ -857,7 +989,7 @@ function createFloorTexture(policy: Policy): THREE.CanvasTexture {
       ctx.bezierCurveTo(-50, i - 30, 50, i + 30, 160, i);
       ctx.stroke();
     }
-  } else if (policy.pattern === 'prism') {
+  } else if (pattern === 'prism') {
     for (let i = 0; i < 6; i++) {
       ctx.rotate(Math.PI / 3);
       ctx.beginPath();
@@ -883,11 +1015,11 @@ function createFloorTexture(policy: Policy): THREE.CanvasTexture {
   ctx.restore();
 
   ctx.save();
-  ctx.fillStyle = policy.color;
-  ctx.globalAlpha = 0.24;
-  ctx.font = 'bold 64px Georgia, serif';
+  ctx.fillStyle = color;
+  ctx.globalAlpha = 0.25;
+  ctx.font = 'bold 54px Georgia, serif';
   ctx.textAlign = 'right';
-  ctx.fillText(policy.number, 455, 448);
+  ctx.fillText(label, 455, 448);
   ctx.restore();
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -895,7 +1027,12 @@ function createFloorTexture(policy: Policy): THREE.CanvasTexture {
   return tex;
 }
 
-function createRoomSignTexture(policy: Policy): THREE.CanvasTexture {
+function createRoomSignTexture(
+  badge: string,
+  title: string,
+  color: string,
+  accent: string
+): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 768;
   canvas.height = 160;
@@ -904,28 +1041,28 @@ function createRoomSignTexture(policy: Policy): THREE.CanvasTexture {
   ctx.fillStyle = '#241b15';
   ctx.fillRect(0, 0, 768, 160);
 
-  ctx.fillStyle = policy.color;
-  ctx.fillRect(0, 0, 118, 160);
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, 134, 160);
 
   ctx.strokeStyle = 'rgba(247, 239, 228, 0.28)';
   ctx.lineWidth = 6;
   ctx.strokeRect(3, 3, 762, 154);
 
   ctx.fillStyle = '#1c140e';
-  ctx.font = 'bold 52px Georgia, serif';
+  ctx.font = badge.length > 3 ? 'bold 34px Georgia, serif' : 'bold 48px Georgia, serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(policy.number, 59, 82);
+  ctx.fillText(badge, 67, 82);
 
   ctx.fillStyle = '#f7efe4';
   ctx.textAlign = 'left';
   ctx.font = 'bold 30px sans-serif';
 
-  const words = policy.title.split(' ');
+  const words = title.split(' ');
   let line1 = '';
   let line2 = '';
   for (const w of words) {
-    if ((line1 + w).length <= 27) {
+    if ((line1 + w).length <= 26) {
       line1 += (line1 ? ' ' : '') + w;
     } else {
       line2 += (line2 ? ' ' : '') + w;
@@ -933,12 +1070,12 @@ function createRoomSignTexture(policy: Policy): THREE.CanvasTexture {
   }
 
   if (line2) {
-    ctx.fillText(line1, 142, 58);
-    ctx.fillStyle = policy.accent;
-    ctx.font = '600 25px sans-serif';
-    ctx.fillText(line2, 142, 106);
+    ctx.fillText(line1, 156, 58);
+    ctx.fillStyle = accent;
+    ctx.font = '600 24px sans-serif';
+    ctx.fillText(line2, 156, 106);
   } else {
-    ctx.fillText(line1, 142, 82);
+    ctx.fillText(line1, 156, 82);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -946,7 +1083,12 @@ function createRoomSignTexture(policy: Policy): THREE.CanvasTexture {
   return tex;
 }
 
-function createMonitorScreenTexture(policy: Policy, seed: number): THREE.CanvasTexture {
+function createMonitorScreenTexture(
+  tag: string,
+  color: string,
+  accent: string,
+  seed: number
+): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 160;
@@ -955,17 +1097,17 @@ function createMonitorScreenTexture(policy: Policy, seed: number): THREE.CanvasT
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(0, 0, 256, 160);
 
-  ctx.fillStyle = policy.color;
+  ctx.fillStyle = color;
   ctx.fillRect(0, 0, 256, 22);
 
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 10px sans-serif';
-  ctx.fillText(`SMS POA • ${policy.number} ${policy.shortTitle.slice(0, 16)}`, 8, 14);
+  ctx.fillText(`SMS POA • ${tag.slice(0, 22)}`, 8, 14);
 
   ctx.fillStyle = '#1e293b';
   ctx.fillRect(0, 22, 52, 138);
   for (let i = 0; i < 5; i++) {
-    ctx.fillStyle = i === seed % 5 ? policy.accent : '#475569';
+    ctx.fillStyle = i === seed % 5 ? accent : '#475569';
     ctx.fillRect(8, 32 + i * 20, 36, 8);
   }
 
@@ -973,7 +1115,7 @@ function createMonitorScreenTexture(policy: Policy, seed: number): THREE.CanvasT
   ctx.fillRect(62, 30, 86, 48);
   ctx.fillRect(156, 30, 90, 48);
 
-  const barColors = [policy.accent, '#38bdf8', '#34d399', '#fbbf24'];
+  const barColors = [accent, '#38bdf8', '#34d399', '#fbbf24'];
   for (let b = 0; b < 4; b++) {
     const h = 14 + ((seed * 7 + b * 11) % 24);
     ctx.fillStyle = barColors[b];
@@ -985,7 +1127,7 @@ function createMonitorScreenTexture(policy: Policy, seed: number): THREE.CanvasT
   for (let r = 0; r < 4; r++) {
     ctx.fillStyle = r % 2 === 0 ? '#334155' : '#263345';
     ctx.fillRect(68, 92 + r * 13, 172, 9);
-    ctx.fillStyle = policy.accent;
+    ctx.fillStyle = accent;
     ctx.fillRect(70, 94 + r * 13, 28 + ((r * 17 + seed) % 45), 5);
   }
 
@@ -1051,7 +1193,7 @@ function generateArtworkDataURL(policy: Policy, photo: Partial<PhotoItem>, index
 
   ctx.fillStyle = policy.accent;
   ctx.font = 'bold 16px sans-serif';
-  ctx.fillText(`CPPS • ${policy.shortTitle.toUpperCase()}`, 42, 378);
+  ctx.fillText(`CPPS • ${policy.nucleus} • ${policy.shortTitle.toUpperCase()}`, 42, 378);
 
   ctx.fillStyle = '#fdf8f0';
   ctx.font = 'bold 24px Georgia, serif';
@@ -1064,14 +1206,19 @@ function generateArtworkDataURL(policy: Policy, photo: Partial<PhotoItem>, index
   return canvas.toDataURL('image/jpeg', 0.9);
 }
 
-function buildOfficeWorkstation(policy: Policy, seed: number): THREE.Group {
+function buildOfficeWorkstation(
+  tag: string,
+  color: string,
+  accent: string,
+  seed: number
+): THREE.Group {
   const station = new THREE.Group();
 
   const deskWoodMat = new THREE.MeshStandardMaterial({ color: '#c89d6c', roughness: 0.65 });
   const metalMat = new THREE.MeshStandardMaterial({ color: '#27272a', roughness: 0.45, metalness: 0.6 });
   const plasticDarkMat = new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.5 });
   const chairFabricMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.85 });
-  const policyMat = new THREE.MeshStandardMaterial({ color: policy.color, roughness: 0.5 });
+  const policyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.5 });
 
   const deskTop = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.06, 0.78), deskWoodMat);
   deskTop.position.set(0, 0.74, 0);
@@ -1108,7 +1255,7 @@ function buildOfficeWorkstation(policy: Policy, seed: number): THREE.Group {
   monitorHousing.castShadow = true;
   station.add(monitorHousing);
 
-  const screenTex = createMonitorScreenTexture(policy, seed);
+  const screenTex = createMonitorScreenTexture(tag, color, accent, seed);
   const screenMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(0.63, 0.37),
     new THREE.MeshBasicMaterial({ map: screenTex })
@@ -1123,7 +1270,7 @@ function buildOfficeWorkstation(policy: Policy, seed: number): THREE.Group {
 
   const pcLed = new THREE.Mesh(
     new THREE.BoxGeometry(0.02, 0.12, 0.01),
-    new THREE.MeshBasicMaterial({ color: policy.accent })
+    new THREE.MeshBasicMaterial({ color: accent })
   );
   pcLed.position.set(0.62, 1.02, 0.062);
   station.add(pcLed);
@@ -1180,7 +1327,7 @@ function buildOfficeWorkstation(policy: Policy, seed: number): THREE.Group {
   return station;
 }
 
-function buildOfficeCabinetAndPlant(policy: Policy): THREE.Group {
+function buildOfficeCabinetAndPlant(color: string): THREE.Group {
   const group = new THREE.Group();
 
   const cabinetMat = new THREE.MeshStandardMaterial({ color: '#d6cbb8', roughness: 0.7 });
@@ -1206,7 +1353,7 @@ function buildOfficeCabinetAndPlant(policy: Policy): THREE.Group {
 
   const archiveBox = new THREE.Mesh(
     new THREE.BoxGeometry(0.28, 0.32, 0.36),
-    new THREE.MeshStandardMaterial({ color: policy.color, roughness: 0.55 })
+    new THREE.MeshStandardMaterial({ color, roughness: 0.55 })
   );
   archiveBox.position.set(-0.1, 1.08, 0);
   archiveBox.castShadow = true;
@@ -1239,7 +1386,8 @@ function buildOfficeCabinetAndPlant(policy: Policy): THREE.Group {
 
 function buildTechnicalPersonMesh(
   seed: number,
-  policy: Policy,
+  color: string,
+  accent: string,
   options: { hasClipboard?: boolean; seated?: boolean } = {}
 ) {
   const { hasClipboard = false, seated = false } = options;
@@ -1248,14 +1396,14 @@ function buildTechnicalPersonMesh(
   const skinColor = SKIN_TONES[seed % SKIN_TONES.length];
   const hairColor = HAIR_COLORS[(seed * 3) % HAIR_COLORS.length];
   const isWhiteCoat = seed % 3 === 0;
-  const topColor = isWhiteCoat ? '#f5f0e6' : seed % 2 === 0 ? policy.color : '#292524';
+  const topColor = isWhiteCoat ? '#f5f0e6' : seed % 2 === 0 ? color : '#292524';
   const pantsColor = seed % 2 === 0 ? '#1e293b' : '#3f2e21';
 
   const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.7 });
   const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.85 });
   const topMat = new THREE.MeshStandardMaterial({ color: topColor, roughness: 0.65 });
   const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.8 });
-  const accentMat = new THREE.MeshStandardMaterial({ color: policy.accent, roughness: 0.4 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.4 });
 
   if (!seated) {
     const shadowDisc = new THREE.Mesh(
@@ -1390,26 +1538,26 @@ function buildCityEnvironment(scene: THREE.Scene): {
     roughness: 0.85,
     metalness: 0.04
   });
-  const esplanadeDeck = new THREE.Mesh(new THREE.BoxGeometry(66, 0.12, 54), esplanadeMat);
-  esplanadeDeck.position.set(0, 0.01, 0);
+  const esplanadeDeck = new THREE.Mesh(new THREE.BoxGeometry(82, 0.12, 68), esplanadeMat);
+  esplanadeDeck.position.set(0, 0.01, -4);
   esplanadeDeck.receiveShadow = true;
   envGroup.add(esplanadeDeck);
 
   const borderMat = new THREE.MeshStandardMaterial({ color: '#7c5836', roughness: 0.65 });
-  const borderTop = new THREE.Mesh(new THREE.BoxGeometry(66.8, 0.16, 0.6), borderMat);
-  borderTop.position.set(0, 0.03, -27.2);
+  const borderTop = new THREE.Mesh(new THREE.BoxGeometry(82.8, 0.16, 0.6), borderMat);
+  borderTop.position.set(0, 0.03, -38.2);
   envGroup.add(borderTop);
 
-  const borderBottom = new THREE.Mesh(new THREE.BoxGeometry(66.8, 0.16, 0.6), borderMat);
-  borderBottom.position.set(0, 0.03, 27.2);
+  const borderBottom = new THREE.Mesh(new THREE.BoxGeometry(82.8, 0.16, 0.6), borderMat);
+  borderBottom.position.set(0, 0.03, 30.2);
   envGroup.add(borderBottom);
 
-  const borderLeft = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.16, 54.8), borderMat);
-  borderLeft.position.set(-33.2, 0.03, 0);
+  const borderLeft = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.16, 68.8), borderMat);
+  borderLeft.position.set(-41.2, 0.03, -4);
   envGroup.add(borderLeft);
 
-  const borderRight = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.16, 54.8), borderMat);
-  borderRight.position.set(33.2, 0.03, 0);
+  const borderRight = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.16, 68.8), borderMat);
+  borderRight.position.set(41.2, 0.03, -4);
   envGroup.add(borderRight);
 
   const grassMat = new THREE.MeshStandardMaterial({ color: '#1f3a29', roughness: 0.9 });
@@ -1447,13 +1595,13 @@ function buildCityEnvironment(scene: THREE.Scene): {
   }
 
   const planterCoords: [number, number, number, number][] = [
-    [-31, -24, 1.15, 2], [-31, -12, 1.0, 0], [-31, 0, 1.2, 3], [-31, 12, 0.95, 1], [-31, 24, 1.1, 0],
-    [31, -24, 1.1, 3], [31, -12, 1.05, 0], [31, 0, 1.15, 2], [31, 12, 1.0, 1], [31, 24, 1.15, 0],
-    [-20, -25.2, 1.0, 0], [-8, -25.2, 1.1, 2], [8, -25.2, 1.05, 1], [20, -25.2, 1.15, 3],
-    [-20, 25.2, 1.1, 1], [-8, 25.2, 0.95, 3], [8, 25.2, 1.15, 0], [20, 25.2, 1.05, 2],
-    [-42, -30, 1.35, 0], [-45, -8, 1.25, 2], [-41, 16, 1.3, 1], [-38, 34, 1.2, 3],
-    [42, -28, 1.3, 1], [44, 6, 1.25, 0], [40, 28, 1.35, 2],
-    [-16, 34, 1.25, 0], [0, 35, 1.3, 2], [18, 34, 1.2, 3]
+    [-39, -32, 1.15, 2], [-39, -18, 1.0, 0], [-39, 0, 1.2, 3], [-39, 16, 0.95, 1], [-39, 27, 1.1, 0],
+    [39, -32, 1.1, 3], [39, -18, 1.05, 0], [39, 0, 1.15, 2], [39, 16, 1.0, 1], [39, 27, 1.15, 0],
+    [-26, -36, 1.0, 0], [-10, -36, 1.1, 2], [10, -36, 1.05, 1], [26, -36, 1.15, 3],
+    [-26, 27.5, 1.1, 1], [-8, 27.5, 0.95, 3], [8, 27.5, 1.15, 0], [26, 27.5, 1.05, 2],
+    [-48, -32, 1.35, 0], [-51, -8, 1.25, 2], [-48, 18, 1.3, 1],
+    [48, -30, 1.3, 1], [50, 6, 1.25, 0], [47, 28, 1.35, 2],
+    [-16, 37, 1.25, 0], [0, 38, 1.3, 2], [18, 37, 1.2, 3]
   ];
 
   planterCoords.forEach(([px, pz, sc, cIdx]) => {
@@ -1464,57 +1612,8 @@ function buildCityEnvironment(scene: THREE.Scene): {
     addTree(px, pz, sc, cIdx);
   });
 
-  const benchWoodMat = new THREE.MeshStandardMaterial({ color: '#92400e', roughness: 0.7 });
-  const lampPostMat = new THREE.MeshStandardMaterial({ color: '#1f2937', metalness: 0.7, roughness: 0.3 });
-  const lampBulbMat = new THREE.MeshBasicMaterial({ color: '#fde68a' });
-
-  [
-    [-12.2, 0, Math.PI / 2],
-    [12.2, 0, -Math.PI / 2],
-    [0, -11.5, 0],
-    [0, 11.5, Math.PI],
-    [-24.5, 24.5, Math.PI / 4],
-    [24.5, 24.5, -Math.PI / 4]
-  ].forEach(([bx, bz, rotY]) => {
-    const bench = new THREE.Group();
-    bench.position.set(bx, 0.08, bz);
-    bench.rotation.y = rotY;
-
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.08, 0.52), benchWoodMat);
-    seat.position.y = 0.42;
-    seat.castShadow = true;
-    bench.add(seat);
-
-    const back = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.42, 0.07), benchWoodMat);
-    back.position.set(0, 0.66, -0.22);
-    back.rotation.x = -0.15;
-    bench.add(back);
-
-    [-0.75, 0.75].forEach((lx) => {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 0.48), lampPostMat);
-      leg.position.set(lx, 0.21, 0);
-      bench.add(leg);
-    });
-
-    envGroup.add(bench);
-  });
-
-  [
-    [-32.4, -18], [-32.4, 18], [32.4, -18], [32.4, 18],
-    [-16, -26.4], [16, -26.4], [-16, 26.4], [16, 26.4]
-  ].forEach(([lx, lz]) => {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 3.4, 8), lampPostMat);
-    post.position.set(lx, 1.75, lz);
-    post.castShadow = true;
-    envGroup.add(post);
-
-    const globe = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), lampBulbMat);
-    globe.position.set(lx, 3.55, lz);
-    envGroup.add(globe);
-  });
-
   const waterMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(240, 85),
+    new THREE.PlaneGeometry(260, 85),
     new THREE.MeshStandardMaterial({
       color: '#0f293a',
       roughness: 0.22,
@@ -1522,33 +1621,33 @@ function buildCityEnvironment(scene: THREE.Scene): {
     })
   );
   waterMesh.rotation.x = -Math.PI / 2;
-  waterMesh.position.set(0, -0.03, -84);
+  waterMesh.position.set(0, -0.03, -94);
   envGroup.add(waterMesh);
 
   const boardwalk = new THREE.Mesh(
-    new THREE.BoxGeometry(240, 0.14, 4.2),
+    new THREE.BoxGeometry(260, 0.14, 4.2),
     new THREE.MeshStandardMaterial({ color: '#574637', roughness: 0.8 })
   );
-  boardwalk.position.set(0, 0.03, -40.5);
+  boardwalk.position.set(0, 0.03, -51.5);
   boardwalk.receiveShadow = true;
   envGroup.add(boardwalk);
 
   const roadMat = new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.9 });
-  const roadZ = new THREE.Mesh(new THREE.PlaneGeometry(240, 7.2), roadMat);
+  const roadZ = new THREE.Mesh(new THREE.PlaneGeometry(260, 7.2), roadMat);
   roadZ.rotation.x = -Math.PI / 2;
-  roadZ.position.set(0, -0.01, -34.2);
+  roadZ.position.set(0, -0.01, -45.2);
   envGroup.add(roadZ);
 
-  const roadX = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 240), roadMat);
+  const roadX = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 260), roadMat);
   roadX.rotation.x = -Math.PI / 2;
-  roadX.position.set(52, -0.01, 0);
+  roadX.position.set(58, -0.01, 0);
   envGroup.add(roadX);
 
   const dashMat = new THREE.MeshBasicMaterial({ color: '#eab308' });
-  for (let x = -110; x <= 110; x += 6) {
+  for (let x = -120; x <= 120; x += 6) {
     const dash = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.18), dashMat);
     dash.rotation.x = -Math.PI / 2;
-    dash.position.set(x, 0.01, -34.2);
+    dash.position.set(x, 0.01, -45.2);
     envGroup.add(dash);
   }
 
@@ -1557,9 +1656,9 @@ function buildCityEnvironment(scene: THREE.Scene): {
   const windowLitMat = new THREE.MeshBasicMaterial({ color: '#fbbf24' });
 
   const cityBlocks: [number, number, number, number, number][] = [
-    [66, -24, 8, 14, 8], [68, -6, 9, 20, 10], [65, 14, 8, 12, 9], [67, 32, 10, 16, 8],
-    [42, 48, 11, 13, 8], [22, 50, 9, 18, 9], [-4, 52, 12, 15, 8], [-28, 49, 10, 14, 9],
-    [-56, 26, 9, 17, 9], [-58, 4, 8, 13, 8], [-55, -20, 10, 19, 9]
+    [72, -28, 8, 14, 8], [74, -8, 9, 20, 10], [71, 14, 8, 12, 9], [73, 34, 10, 16, 8],
+    [46, 52, 11, 13, 8], [24, 54, 9, 18, 9], [-4, 56, 12, 15, 8], [-30, 53, 10, 14, 9],
+    [-62, 26, 9, 17, 9], [-64, 4, 8, 13, 8], [-61, -24, 10, 19, 9]
   ];
 
   cityBlocks.forEach(([bx, bz, bw, bh, bd], idx) => {
@@ -1596,11 +1695,11 @@ function buildCityEnvironment(scene: THREE.Scene): {
     color: string;
     isBus: boolean;
   }[] = [
-    { axis: 'x', dir: 1, lane: -32.6, start: -70, speed: 6.5, color: '#0284c7', isBus: true },
-    { axis: 'x', dir: -1, lane: -35.8, start: 60, speed: 8.2, color: '#f5f0e6', isBus: false },
-    { axis: 'x', dir: 1, lane: -32.6, start: 15, speed: 7.4, color: '#d97706', isBus: false },
-    { axis: 'z', dir: 1, lane: 50.4, start: -65, speed: 7.8, color: '#16a34a', isBus: true },
-    { axis: 'z', dir: -1, lane: 53.6, start: 55, speed: 8.8, color: '#e11d48', isBus: false }
+    { axis: 'x', dir: 1, lane: -43.6, start: -70, speed: 6.5, color: '#0284c7', isBus: true },
+    { axis: 'x', dir: -1, lane: -46.8, start: 60, speed: 8.2, color: '#f5f0e6', isBus: false },
+    { axis: 'x', dir: 1, lane: -43.6, start: 15, speed: 7.4, color: '#d97706', isBus: false },
+    { axis: 'z', dir: 1, lane: 56.4, start: -65, speed: 7.8, color: '#16a34a', isBus: true },
+    { axis: 'z', dir: -1, lane: 59.6, start: 55, speed: 8.8, color: '#e11d48', isBus: false }
   ];
 
   vehicleConfigs.forEach((cfg) => {
@@ -1638,7 +1737,7 @@ function buildCityEnvironment(scene: THREE.Scene): {
       axis: cfg.axis,
       dir: cfg.dir,
       speed: cfg.speed,
-      limit: 110
+      limit: 115
     });
   });
 
@@ -1648,6 +1747,7 @@ function buildCityEnvironment(scene: THREE.Scene): {
 
 export default function CPPSGaleriaPage() {
   const [policies, setPolicies] = useState<Policy[]>(INITIAL_POLICIES);
+  // -1 = Visão Geral, -2 = Sala Central CPPS, -10/-11/-12 = Núcleos NEQ/NPS/NAPE, >=0 = Políticas
   const [activeIndex, setActiveIndex] = useState<number>(-1);
   const [isAutoTour, setIsAutoTour] = useState<boolean>(false);
   const [tourStep, setTourStep] = useState<number>(0);
@@ -1696,14 +1796,16 @@ export default function CPPSGaleriaPage() {
     camera: null,
     controls: null,
     roomObjects: [],
+    nucleusObjects: [],
     artworkMeshes: [],
     bannerMeshes: [],
     walkwayStrips: [],
     visitorHitMeshes: [],
     screenPlane: null,
-    desiredTarget: new THREE.Vector3(0, 0, 0),
-    desiredCameraPos: new THREE.Vector3(56, 48, 56),
-    desiredZoom: 0.88,
+    centralFloorMesh: null,
+    desiredTarget: new THREE.Vector3(0, 0, -4),
+    desiredCameraPos: new THREE.Vector3(64, 54, 60),
+    desiredZoom: 0.72,
     isTransitioning: false,
     addFrameToRoom: null
   });
@@ -1753,44 +1855,62 @@ export default function CPPSGaleriaPage() {
     [policies]
   );
 
-  const filteredPolicies = useMemo(() => {
+  const groupedPolicies = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return policies.map((p, idx) => ({ ...p, originalIndex: idx }));
-    return policies
-      .map((p, idx) => ({ ...p, originalIndex: idx }))
-      .filter(
-        (p) =>
-          p.title.toLowerCase().includes(q) ||
-          p.directive.toLowerCase().includes(q) ||
-          p.summary.toLowerCase().includes(q) ||
-          p.number.includes(q)
-      );
+    return NUCLEI.map((nuc, nIdx) => {
+      const items = policies
+        .map((p, idx) => ({ ...p, originalIndex: idx }))
+        .filter((p) => p.nucleus === nuc.id)
+        .filter(
+          (p) =>
+            !q ||
+            p.title.toLowerCase().includes(q) ||
+            p.directive.toLowerCase().includes(q) ||
+            p.summary.toLowerCase().includes(q) ||
+            nuc.acronym.toLowerCase().includes(q) ||
+            nuc.name.toLowerCase().includes(q)
+        );
+      return { nucleus: nuc, nucleusIndex: nIdx, items };
+    });
   }, [policies, searchQuery]);
 
   const focusAerial = useCallback((keepTour = false) => {
     if (!keepTour) setIsAutoTour(false);
     setActiveIndex(-1);
     const st = sceneObjectsRef.current;
-    st.desiredTarget.set(0, 0, 0);
-    st.desiredCameraPos.set(56, 48, 56);
-    st.desiredZoom = typeof window !== 'undefined' && window.innerWidth < 640 ? 0.58 : 0.88;
+    st.desiredTarget.set(0, 0, -4);
+    st.desiredCameraPos.set(64, 54, 60);
+    st.desiredZoom = typeof window !== 'undefined' && window.innerWidth < 640 ? 0.48 : 0.72;
     st.isTransitioning = true;
     st.roomObjects.forEach((r) => {
       if (r.light) r.light.intensity = 0.42;
     });
   }, []);
 
-  const focusCentralPlaza = useCallback((keepTour = false) => {
+  const focusCentralCPPS = useCallback((keepTour = false) => {
     if (!keepTour) setIsAutoTour(false);
     setActiveIndex(-2);
     const st = sceneObjectsRef.current;
-    st.desiredTarget.set(0, 2.2, 0);
-    st.desiredCameraPos.set(18, 15, 18);
-    st.desiredZoom = typeof window !== 'undefined' && window.innerWidth < 640 ? 1.85 : 2.55;
+    st.desiredTarget.set(0, 1.5, 0.5);
+    st.desiredCameraPos.set(22, 19, 22);
+    st.desiredZoom = typeof window !== 'undefined' && window.innerWidth < 640 ? 1.55 : 2.15;
     st.isTransitioning = true;
     st.roomObjects.forEach((r) => {
       if (r.light) r.light.intensity = 0.35;
     });
+  }, []);
+
+  const focusNucleus = useCallback((nucleusIndex: number, keepTour = false) => {
+    if (!keepTour) setIsAutoTour(false);
+    const st = sceneObjectsRef.current;
+    const nucObj = st.nucleusObjects[nucleusIndex];
+    if (!nucObj) return;
+
+    setActiveIndex(-10 - nucleusIndex);
+    st.desiredTarget.set(nucObj.center.x, 1.2, nucObj.center.z);
+    st.desiredCameraPos.copy(st.desiredTarget).add(new THREE.Vector3(24, 21, 24));
+    st.desiredZoom = typeof window !== 'undefined' && window.innerWidth < 640 ? 1.65 : 2.25;
+    st.isTransitioning = true;
   }, []);
 
   const focusRoom = useCallback((idx: number, keepTour = false) => {
@@ -1800,9 +1920,9 @@ export default function CPPSGaleriaPage() {
     if (!room) return;
 
     setActiveIndex(idx);
-    st.desiredTarget.set(room.center.x - 0.6, 1.2, room.center.z - 0.6);
-    st.desiredCameraPos.copy(st.desiredTarget).add(new THREE.Vector3(24, 21, 24));
-    st.desiredZoom = typeof window !== 'undefined' && window.innerWidth < 640 ? 1.75 : 2.35;
+    st.desiredTarget.set(room.center.x - 0.5, 1.2, room.center.z - 0.5);
+    st.desiredCameraPos.copy(st.desiredTarget).add(new THREE.Vector3(23, 20, 23));
+    st.desiredZoom = typeof window !== 'undefined' && window.innerWidth < 640 ? 1.7 : 2.3;
     st.isTransitioning = true;
 
     st.roomObjects.forEach((r, i) => {
@@ -1811,19 +1931,25 @@ export default function CPPSGaleriaPage() {
   }, []);
 
   const focusRoomRef = useRef(focusRoom);
+  const focusNucleusRef = useRef(focusNucleus);
+  const focusCentralRef = useRef(focusCentralCPPS);
   useEffect(() => {
     focusRoomRef.current = focusRoom;
-  }, [focusRoom]);
+    focusNucleusRef.current = focusNucleus;
+    focusCentralRef.current = focusCentralCPPS;
+  }, [focusRoom, focusNucleus, focusCentralCPPS]);
 
   useEffect(() => {
     if (!isAutoTour) return;
 
-    const totalSteps = policies.length + 2;
+    // Sequência: 0 = Visão Geral, 1 = Sala Central CPPS, 2..4 = Núcleos (NEQ, NPS, NAPE), 5.. = 16 políticas
+    const totalSteps = policies.length + 5;
     const runStep = (stepVal: number) => {
       const norm = ((stepVal % totalSteps) + totalSteps) % totalSteps;
       if (norm === 0) focusAerial(true);
-      else if (norm === 1) focusCentralPlaza(true);
-      else focusRoom(norm - 2, true);
+      else if (norm === 1) focusCentralCPPS(true);
+      else if (norm >= 2 && norm <= 4) focusNucleus(norm - 2, true);
+      else focusRoom(norm - 5, true);
     };
 
     runStep(tourStep);
@@ -1837,17 +1963,17 @@ export default function CPPSGaleriaPage() {
     }, tourSpeedMs);
 
     return () => clearInterval(timer);
-  }, [isAutoTour, tourSpeedMs, policies.length, focusAerial, focusCentralPlaza, focusRoom]);
+  }, [isAutoTour, tourSpeedMs, policies.length, focusAerial, focusCentralCPPS, focusNucleus, focusRoom]);
 
   const handleToggleTour = () => {
     if (isAutoTour) {
       setIsAutoTour(false);
       showToast('⏸️ Tour automático pausado. Controle manual ativo.');
     } else {
-      const initialStep = activeIndex >= 0 ? activeIndex + 2 : 0;
+      const initialStep = activeIndex >= 0 ? activeIndex + 5 : 1;
       setTourStep(initialStep);
       setIsAutoTour(true);
-      showToast('🎬 Passeio guiado pelas 17 políticas iniciado!');
+      showToast('🎬 Passeio guiado pela CPPS, 3 Núcleos e 16 políticas iniciado!');
     }
   };
 
@@ -1857,10 +1983,10 @@ export default function CPPSGaleriaPage() {
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#1c1713');
-    scene.fog = new THREE.FogExp2('#1c1713', 0.0042);
+    scene.fog = new THREE.FogExp2('#1c1713', 0.0036);
 
     const aspect = window.innerWidth / window.innerHeight;
-    const frustumSize = 56;
+    const frustumSize = 62;
     const camera = new THREE.OrthographicCamera(
       (-frustumSize * aspect) / 2,
       (frustumSize * aspect) / 2,
@@ -1870,9 +1996,9 @@ export default function CPPSGaleriaPage() {
       400
     );
 
-    camera.position.set(56, 48, 56);
-    camera.lookAt(0, 0, 0);
-    camera.zoom = window.innerWidth < 640 ? 0.62 : 0.88;
+    camera.position.set(64, 54, 60);
+    camera.lookAt(0, 0, -4);
+    camera.zoom = window.innerWidth < 640 ? 0.48 : 0.72;
     camera.updateProjectionMatrix();
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -1884,9 +2010,10 @@ export default function CPPSGaleriaPage() {
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 0, -4);
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
-    controls.minZoom = 0.42;
+    controls.minZoom = 0.38;
     controls.maxZoom = 3.8;
     controls.maxPolarAngle = Math.PI / 2.25;
     controls.minPolarAngle = 0.25;
@@ -1897,17 +2024,17 @@ export default function CPPSGaleriaPage() {
       setIsAutoTour(false);
     });
 
-    const ambientLight = new THREE.AmbientLight('#f7e8d4', 0.72);
+    const ambientLight = new THREE.AmbientLight('#f7e8d4', 0.74);
     scene.add(ambientLight);
 
-    const dirLight = new THREE.DirectionalLight('#fff1dc', 0.8);
-    dirLight.position.set(42, 68, 34);
+    const dirLight = new THREE.DirectionalLight('#fff1dc', 0.82);
+    dirLight.position.set(44, 72, 36);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.width = 2048;
     dirLight.shadow.mapSize.height = 2048;
     dirLight.shadow.camera.near = 10;
-    dirLight.shadow.camera.far = 180;
-    const dShadow = 62;
+    dirLight.shadow.camera.far = 190;
+    const dShadow = 68;
     dirLight.shadow.camera.left = -dShadow;
     dirLight.shadow.camera.right = dShadow;
     dirLight.shadow.camera.top = dShadow;
@@ -1920,7 +2047,7 @@ export default function CPPSGaleriaPage() {
     scene.add(fillLight);
 
     const groundPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(260, 260),
+      new THREE.PlaneGeometry(280, 280),
       new THREE.MeshStandardMaterial({ color: '#211b16', roughness: 0.92, metalness: 0.05 })
     );
     groundPlane.rotation.x = -Math.PI / 2;
@@ -1934,37 +2061,38 @@ export default function CPPSGaleriaPage() {
     const woodTrimMaterial = new THREE.MeshStandardMaterial({ color: '#3a281c', roughness: 0.6, metalness: 0.1 });
     const goldFrameMaterial = new THREE.MeshStandardMaterial({ color: '#c98e3a', roughness: 0.35, metalness: 0.65 });
 
-    const ROOM_SIZE = 10.2;
-    const ROOM_SPACING = 12.2;
-    const WALL_HEIGHT = 3.6;
-    const WALL_THICK = 0.34;
-    const PORTAL_WIDTH = 3.4;
+    const ROOM_SIZE = 9.2;
+    const WALL_HEIGHT = 3.5;
+    const WALL_THICK = 0.32;
+    const PORTAL_WIDTH = 3.2;
 
     const roomObjects: RoomObject[] = [];
+    const nucleusObjects: NucleusRoomObject[] = [];
     const artworkMeshes: THREE.Mesh[] = [];
     const bannerMeshes: THREE.Mesh[] = [];
     const walkwayStrips: THREE.Mesh[] = [];
 
     function buildWallWithPortal(
       roomGroup: THREE.Group,
+      roomDim: number,
       orientation: 'horizontal' | 'vertical',
       offsetCoord: number,
       height: number,
       material: THREE.Material,
       addHeaderLintel = true
     ) {
-      const sidePanelLen = (ROOM_SIZE - PORTAL_WIDTH) / 2;
-      const lintelHeight = 0.72;
+      const sidePanelLen = (roomDim - PORTAL_WIDTH) / 2;
+      const lintelHeight = 0.7;
 
       if (orientation === 'horizontal') {
         const leftPier = new THREE.Mesh(new THREE.BoxGeometry(sidePanelLen, height, WALL_THICK), material);
-        leftPier.position.set(-ROOM_SIZE / 2 + sidePanelLen / 2, height / 2 + 0.1, offsetCoord);
+        leftPier.position.set(-roomDim / 2 + sidePanelLen / 2, height / 2 + 0.1, offsetCoord);
         leftPier.castShadow = true;
         leftPier.receiveShadow = true;
         roomGroup.add(leftPier);
 
         const rightPier = new THREE.Mesh(new THREE.BoxGeometry(sidePanelLen, height, WALL_THICK), material);
-        rightPier.position.set(ROOM_SIZE / 2 - sidePanelLen / 2, height / 2 + 0.1, offsetCoord);
+        rightPier.position.set(roomDim / 2 - sidePanelLen / 2, height / 2 + 0.1, offsetCoord);
         rightPier.castShadow = true;
         rightPier.receiveShadow = true;
         roomGroup.add(rightPier);
@@ -1977,13 +2105,13 @@ export default function CPPSGaleriaPage() {
         }
       } else {
         const topPier = new THREE.Mesh(new THREE.BoxGeometry(WALL_THICK, height, sidePanelLen), material);
-        topPier.position.set(offsetCoord, height / 2 + 0.1, -ROOM_SIZE / 2 + sidePanelLen / 2);
+        topPier.position.set(offsetCoord, height / 2 + 0.1, -roomDim / 2 + sidePanelLen / 2);
         topPier.castShadow = true;
         topPier.receiveShadow = true;
         roomGroup.add(topPier);
 
         const bottomPier = new THREE.Mesh(new THREE.BoxGeometry(WALL_THICK, height, sidePanelLen), material);
-        bottomPier.position.set(offsetCoord, height / 2 + 0.1, ROOM_SIZE / 2 - sidePanelLen / 2);
+        bottomPier.position.set(offsetCoord, height / 2 + 0.1, roomDim / 2 - sidePanelLen / 2);
         bottomPier.castShadow = true;
         bottomPier.receiveShadow = true;
         roomGroup.add(bottomPier);
@@ -1997,272 +2125,108 @@ export default function CPPSGaleriaPage() {
       }
     }
 
-    function createPolicyBanner(policyIndex: number, policy: Policy, roomGroup: THREE.Group) {
-      const bannerGroup = new THREE.Group();
-      // Parede lateral esquerda, painel superior (ao lado das fotografias)
-      bannerGroup.position.set(-ROOM_SIZE / 2 + 0.24, 1.88, -3.35);
-      bannerGroup.rotation.y = Math.PI / 2;
-
-      const backing = new THREE.Mesh(
-        new THREE.BoxGeometry(1.78, 2.52, 0.08),
-        goldFrameMaterial
-      );
-      backing.castShadow = true;
-      bannerGroup.add(backing);
-
-      const bannerTex = createPolicyBannerTexture(policy);
-      const bannerMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.66, 2.4),
-        new THREE.MeshBasicMaterial({ map: bannerTex })
-      );
-      bannerMesh.position.z = 0.045;
-      bannerMesh.userData = { type: 'banner', policyIndex, policy };
-      bannerGroup.add(bannerMesh);
-      bannerMeshes.push(bannerMesh);
-
-      const topBar = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.035, 0.035, 1.88, 10),
-        woodTrimMaterial
-      );
-      topBar.rotation.z = Math.PI / 2;
-      topBar.position.set(0, 1.28, 0.05);
-      bannerGroup.add(topBar);
-
-      const bottomBar = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.035, 0.035, 1.88, 10),
-        woodTrimMaterial
-      );
-      bottomBar.rotation.z = Math.PI / 2;
-      bottomBar.position.set(0, -1.28, 0.05);
-      bannerGroup.add(bottomBar);
-
-      roomGroup.add(bannerGroup);
-    }
-
-    function createFramedArtwork(
-      policyIndex: number,
-      policy: Policy,
-      photo: PhotoItem,
-      slotIndex: number,
-      roomGroup: THREE.Group
+    function addBridge(
+      start: THREE.Vector3,
+      end: THREE.Vector3,
+      accentColor: string,
+      width = 2.4
     ) {
-      // Slots 0 e 1 na parede de fundo; slot 2+ na parede esquerda inferior (preservando o banner em z=-3.35)
-      const wallConfigs = [
-        { pos: new THREE.Vector3(-3.35, 1.88, -ROOM_SIZE / 2 + 0.24), rotY: 0 },
-        { pos: new THREE.Vector3(3.35, 1.88, -ROOM_SIZE / 2 + 0.24), rotY: 0 },
-        { pos: new THREE.Vector3(-ROOM_SIZE / 2 + 0.24, 1.88, 3.35), rotY: Math.PI / 2 }
-      ];
-
-      const cfg = wallConfigs[slotIndex % wallConfigs.length];
-      const frameGroup = new THREE.Group();
-      frameGroup.position.copy(cfg.pos);
-      frameGroup.rotation.y = cfg.rotY;
-
-      const frameMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(2.35, 1.78, 0.12),
-        slotIndex % 2 === 0 ? woodTrimMaterial : goldFrameMaterial
-      );
-      frameMesh.castShadow = true;
-      frameGroup.add(frameMesh);
-
-      const matMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.13, 1.56),
-        new THREE.MeshBasicMaterial({ color: '#f5ede0' })
-      );
-      matMesh.position.z = 0.065;
-      frameGroup.add(matMesh);
-
-      const artMaterial = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-      const artMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.93, 1.36), artMaterial);
-      artMesh.position.z = 0.072;
-      artMesh.userData = { type: 'artwork', policyIndex, photoIndex: slotIndex, policy, photo };
-      frameGroup.add(artMesh);
-      artworkMeshes.push(artMesh);
-
-      const lampMesh = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.12, 0.22), woodTrimMaterial);
-      lampMesh.position.set(0, 1.24, 0.22);
-      frameGroup.add(lampMesh);
-
-      const applyLoadedTexture = (tex: THREE.Texture, imgW: number, imgH: number) => {
-        tex.colorSpace = THREE.SRGBColorSpace;
-        artMaterial.map = tex;
-        artMaterial.needsUpdate = true;
-
-        const ratio = imgW && imgH ? imgW / imgH : 4 / 3;
-        let artW = 1.93;
-        let artH = 1.36;
-        if (ratio < 0.92) {
-          artW = 1.32;
-          artH = 1.82;
-        } else if (ratio > 1.55) {
-          artW = 2.08;
-          artH = 1.22;
-        }
-
-        artMesh.geometry.dispose();
-        artMesh.geometry = new THREE.PlaneGeometry(artW, artH);
-
-        matMesh.geometry.dispose();
-        matMesh.geometry = new THREE.PlaneGeometry(artW + 0.2, artH + 0.2);
-
-        frameMesh.geometry.dispose();
-        frameMesh.geometry = new THREE.BoxGeometry(artW + 0.4, artH + 0.4, 0.12);
-
-        lampMesh.position.y = (artH + 0.4) / 2 + 0.32;
-      };
-
-      const loader = new THREE.TextureLoader();
-      const fallbackUrl = generateArtworkDataURL(policy, photo, slotIndex);
-      const targetUrl = photo.imageUrl || fallbackUrl;
-
-      loader.load(
-        targetUrl,
-        (tex) => {
-          const img = tex.image as HTMLImageElement | undefined;
-          applyLoadedTexture(tex, img?.naturalWidth || 640, img?.naturalHeight || 480);
-        },
-        undefined,
-        () => {
-          loader.load(fallbackUrl, (fbTex) => {
-            applyLoadedTexture(fbTex, 640, 480);
-          });
-        }
-      );
-
-      roomGroup.add(frameGroup);
-    }
-
-    INITIAL_POLICIES.forEach((policy, index) => {
-      const [col, row] = GRID_SLOTS[index];
-      const roomCenter = new THREE.Vector3(col * ROOM_SPACING, 0, row * ROOM_SPACING);
-
-      const roomGroup = new THREE.Group();
-      roomGroup.position.copy(roomCenter);
-
-      const floorMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(ROOM_SIZE, 0.16, ROOM_SIZE),
-        new THREE.MeshStandardMaterial({
-          map: createFloorTexture(policy),
-          roughness: 0.78,
-          metalness: 0.05
-        })
-      );
-      floorMesh.position.y = 0.08;
-      floorMesh.receiveShadow = true;
-      floorMesh.userData = { type: 'room', policyIndex: index, policy };
-      roomGroup.add(floorMesh);
-
-      buildWallWithPortal(roomGroup, 'horizontal', -ROOM_SIZE / 2, WALL_HEIGHT, wallMaterial, true);
-      buildWallWithPortal(roomGroup, 'vertical', -ROOM_SIZE / 2, WALL_HEIGHT, wallMaterial, true);
-      buildWallWithPortal(roomGroup, 'vertical', ROOM_SIZE / 2, 0.72, wallMaterial, false);
-      buildWallWithPortal(roomGroup, 'horizontal', ROOM_SIZE / 2, 0.72, wallMaterial, false);
-
-      const trimMat = new THREE.MeshStandardMaterial({ color: policy.color, roughness: 0.45 });
-      const trimBack = new THREE.Mesh(new THREE.BoxGeometry(ROOM_SIZE + 0.1, 0.22, WALL_THICK + 0.08), trimMat);
-      trimBack.position.set(0, WALL_HEIGHT + 0.18, -ROOM_SIZE / 2);
-      roomGroup.add(trimBack);
-
-      const trimLeft = new THREE.Mesh(new THREE.BoxGeometry(WALL_THICK + 0.08, 0.22, ROOM_SIZE + 0.1), trimMat);
-      trimLeft.position.set(-ROOM_SIZE / 2, WALL_HEIGHT + 0.18, 0);
-      roomGroup.add(trimLeft);
-
-      const signMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(5.6, 1.15, 0.18),
-        new THREE.MeshBasicMaterial({ map: createRoomSignTexture(policy) })
-      );
-      signMesh.position.set(0, WALL_HEIGHT + 0.92, -ROOM_SIZE / 2);
-      signMesh.userData = { type: 'room', policyIndex: index, policy };
-      roomGroup.add(signMesh);
-
-      const roomLight = new THREE.PointLight('#ffdfba', 0.42, 15, 1.6);
-      roomLight.position.set(0.5, 3.8, 0.5);
-      roomGroup.add(roomLight);
-
-      const workstation1 = buildOfficeWorkstation(policy, index * 3 + 1);
-      workstation1.position.set(2.85, 0.16, 2.65);
-      workstation1.rotation.y = -Math.PI / 5;
-      roomGroup.add(workstation1);
-
-      if (index % 2 === 0) {
-        const workstation2 = buildOfficeWorkstation(policy, index * 3 + 2);
-        workstation2.position.set(3.15, 0.16, -2.55);
-        workstation2.rotation.y = -Math.PI / 2.3;
-        roomGroup.add(workstation2);
-      }
-
-      const cabinetAndPlant = buildOfficeCabinetAndPlant(policy);
-      cabinetAndPlant.position.set(-3.35, 0.16, 3.85);
-      cabinetAndPlant.rotation.y = Math.PI / 2;
-      roomGroup.add(cabinetAndPlant);
-
-      // Adiciona o banner com o resumo da área na parede esquerda
-      createPolicyBanner(index, policy, roomGroup);
-
-      policy.photos.forEach((photo, pIdx) => {
-        createFramedArtwork(index, policy, photo, pIdx, roomGroup);
-      });
-
-      scene.add(roomGroup);
-      roomObjects.push({ policyIndex: index, policy, center: roomCenter, group: roomGroup, floorMesh, light: roomLight });
-    });
-
-    const bridgeDeckMat = new THREE.MeshStandardMaterial({ color: '#463527', roughness: 0.65, metalness: 0.15 });
-    for (let i = 0; i < roomObjects.length; i++) {
-      const currentRoom = roomObjects[i];
-      const nextRoom = roomObjects[(i + 1) % roomObjects.length];
-      const start = currentRoom.center;
-      const end = nextRoom.center;
       const dist = start.distanceTo(end);
       const mid = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
       const angle = Math.atan2(end.x - start.x, end.z - start.z);
 
-      const bridgeMesh = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.14, dist), bridgeDeckMat);
+      const bridgeDeckMat = new THREE.MeshStandardMaterial({
+        color: '#463527',
+        roughness: 0.65,
+        metalness: 0.15
+      });
+      const bridgeMesh = new THREE.Mesh(new THREE.BoxGeometry(width, 0.14, dist), bridgeDeckMat);
       bridgeMesh.position.set(mid.x, 0.06, mid.z);
       bridgeMesh.rotation.y = angle;
       bridgeMesh.receiveShadow = true;
       scene.add(bridgeMesh);
 
       const stripMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.28, 0.16, dist - 2.2),
-        new THREE.MeshBasicMaterial({ color: currentRoom.policy.accent, transparent: true, opacity: 0.65 })
+        new THREE.BoxGeometry(0.28, 0.16, Math.max(0.5, dist - 2.0)),
+        new THREE.MeshBasicMaterial({ color: accentColor, transparent: true, opacity: 0.68 })
       );
-      stripMesh.position.set(mid.x, 0.07, mid.z);
+      stripMesh.position.set(mid.x, 0.075, mid.z);
       stripMesh.rotation.y = angle;
       scene.add(stripMesh);
       walkwayStrips.push(stripMesh);
     }
 
-    const plazaGroup = new THREE.Group();
-    const plazaDeck = new THREE.Mesh(
-      new THREE.CylinderGeometry(4.6, 4.9, 0.22, 36),
-      new THREE.MeshStandardMaterial({ color: '#3b2c20', roughness: 0.75 })
-    );
-    plazaDeck.position.y = 0.11;
-    plazaDeck.receiveShadow = true;
-    plazaGroup.add(plazaDeck);
+    // ==================== 1. SALA CENTRAL: CPPS ====================
+    const CENTRAL_W = 13.6;
+    const CENTRAL_D = 12.2;
+    const centralGroup = new THREE.Group();
+    centralGroup.position.set(0, 0, 0);
 
-    const plazaRing = new THREE.Mesh(
-      new THREE.RingGeometry(3.8, 4.1, 36),
-      new THREE.MeshBasicMaterial({ color: '#d99b43', side: THREE.DoubleSide })
+    const centralFloorMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(CENTRAL_W, 0.18, CENTRAL_D),
+      new THREE.MeshStandardMaterial({
+        map: createFloorTexture('#d99b43', '#fbbf24', 'ankara', 'CPPS'),
+        roughness: 0.74,
+        metalness: 0.06
+      })
     );
-    plazaRing.rotation.x = -Math.PI / 2;
-    plazaRing.position.y = 0.23;
-    plazaGroup.add(plazaRing);
+    centralFloorMesh.position.y = 0.09;
+    centralFloorMesh.receiveShadow = true;
+    centralFloorMesh.userData = { type: 'centralCPPS' };
+    centralGroup.add(centralFloorMesh);
 
+    // Parede Norte com passagem para o NPS
+    buildWallWithPortal(centralGroup, CENTRAL_W, 'horizontal', -CENTRAL_D / 2, WALL_HEIGHT, wallMaterial, true);
+    // Parede Oeste com passagem para o NEQ
+    buildWallWithPortal(centralGroup, CENTRAL_D, 'vertical', -CENTRAL_W / 2, WALL_HEIGHT, wallMaterial, true);
+    // Mureta Leste (saída para o NAPE) e Sul
+    buildWallWithPortal(centralGroup, CENTRAL_D, 'vertical', CENTRAL_W / 2, 0.75, wallMaterial, false);
+    buildWallWithPortal(centralGroup, CENTRAL_W, 'horizontal', CENTRAL_D / 2, 0.75, wallMaterial, false);
+
+    const centralTrimMat = new THREE.MeshStandardMaterial({ color: '#d99b43', roughness: 0.4 });
+    const cTrimN = new THREE.Mesh(new THREE.BoxGeometry(CENTRAL_W + 0.1, 0.24, WALL_THICK + 0.08), centralTrimMat);
+    cTrimN.position.set(0, WALL_HEIGHT + 0.18, -CENTRAL_D / 2);
+    centralGroup.add(cTrimN);
+
+    const cTrimW = new THREE.Mesh(new THREE.BoxGeometry(WALL_THICK + 0.08, 0.24, CENTRAL_D + 0.1), centralTrimMat);
+    cTrimW.position.set(-CENTRAL_W / 2, WALL_HEIGHT + 0.18, 0);
+    centralGroup.add(cTrimW);
+
+    // Placa principal da Sala Central CPPS
+    const cppsSignMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(7.2, 1.25, 0.2),
+      new THREE.MeshBasicMaterial({
+        map: createRoomSignTexture(
+          'CPPS',
+          'Coordenação de Políticas Públicas de Saúde',
+          '#d99b43',
+          '#fde68a'
+        )
+      })
+    );
+    cppsSignMesh.position.set(0, WALL_HEIGHT + 0.98, -CENTRAL_D / 2);
+    cppsSignMesh.userData = { type: 'centralCPPS' };
+    centralGroup.add(cppsSignMesh);
+
+    const centralLight = new THREE.PointLight('#ffe8c2', 0.95, 22, 1.4);
+    centralLight.position.set(0, 4.5, 0.5);
+    centralGroup.add(centralLight);
+
+    // Telão Institucional posicionado no fundo direito da sala central CPPS
     const screenPivot = new THREE.Group();
-    screenPivot.position.set(0, 2.75, 0);
-    screenPivot.rotation.y = Math.PI / 4;
+    screenPivot.position.set(3.55, 2.35, -4.45);
+    screenPivot.rotation.y = -0.22;
 
-    const screenHousing = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.85, 0.34), woodTrimMaterial);
+    const screenHousing = new THREE.Mesh(new THREE.BoxGeometry(4.6, 2.65, 0.26), woodTrimMaterial);
     screenHousing.castShadow = true;
     screenPivot.add(screenHousing);
 
-    const screenGoldBorder = new THREE.Mesh(new THREE.BoxGeometry(6.55, 3.6, 0.38), goldFrameMaterial);
+    const screenGoldBorder = new THREE.Mesh(new THREE.BoxGeometry(4.42, 2.48, 0.3), goldFrameMaterial);
     screenPivot.add(screenGoldBorder);
 
-    [-2.4, 2.4].forEach((px) => {
-      const colMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 2.8, 12), woodTrimMaterial);
-      colMesh.position.set(px, -1.4, 0);
+    [-1.6, 1.6].forEach((px) => {
+      const colMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 1.9, 10), woodTrimMaterial);
+      colMesh.position.set(px, -1.25, 0);
       colMesh.castShadow = true;
       screenPivot.add(colMesh);
     });
@@ -2275,8 +2239,8 @@ export default function CPPSGaleriaPage() {
     summaryScreenTexture.colorSpace = THREE.SRGBColorSpace;
 
     const screenMaterial = new THREE.MeshBasicMaterial({ map: summaryScreenTexture });
-    const screenPlane = new THREE.Mesh(new THREE.PlaneGeometry(6.25, 3.32), screenMaterial);
-    screenPlane.position.z = 0.21;
+    const screenPlane = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.26), screenMaterial);
+    screenPlane.position.z = 0.17;
     screenPlane.userData = { type: 'summaryScreen' };
     screenPivot.add(screenPlane);
 
@@ -2303,159 +2267,508 @@ export default function CPPSGaleriaPage() {
       setHasActiveVideo(false);
     });
 
-    plazaGroup.add(screenPivot);
-    scene.add(plazaGroup);
+    centralGroup.add(screenPivot);
 
+    // 3 MESAS LADO A LADO DENTRO DA SALA CENTRAL CPPS
+    const centralDeskOffsetsX = [-2.2, 0, 2.2];
+    const centralDeskZ = 1.65;
+    const centralDeskLabels = [
+      { tag: 'CPPS • Gestão & NEQ', color: '#d97706', accent: '#fbbf24' },
+      { tag: 'CPPS • Coordenação Geral', color: '#0d9488', accent: '#2dd4bf' },
+      { tag: 'CPPS • Redes & NAPE', color: '#2563eb', accent: '#60a5fa' }
+    ];
+
+    centralDeskOffsetsX.forEach((dx, idx) => {
+      const cfg = centralDeskLabels[idx];
+      const desk = buildOfficeWorkstation(cfg.tag, cfg.color, cfg.accent, 50 + idx);
+      desk.position.set(dx, 0.18, centralDeskZ);
+      desk.rotation.y = 0; // Voltadas para o fundo/telão com costas/perfil visível na isometria
+      centralGroup.add(desk);
+    });
+
+    const centralPlantLeft = buildOfficeCabinetAndPlant('#d99b43');
+    centralPlantLeft.position.set(-5.3, 0.18, 4.3);
+    centralPlantLeft.rotation.y = Math.PI / 2;
+    centralGroup.add(centralPlantLeft);
+
+    const centralPlantRight = buildOfficeCabinetAndPlant('#0d9488');
+    centralPlantRight.position.set(5.3, 0.18, 4.3);
+    centralPlantRight.rotation.y = -Math.PI / 2;
+    centralGroup.add(centralPlantRight);
+
+    scene.add(centralGroup);
+
+    // ==================== 2. TRÊS NÚCLEOS (NEQ, NPS, NAPE) ====================
+    const NUCLEUS_SIZE = 8.4;
+    NUCLEI.forEach((nuc, nIdx) => {
+      const nucCenter = new THREE.Vector3(nuc.center[0], 0, nuc.center[1]);
+      const nucGroup = new THREE.Group();
+      nucGroup.position.copy(nucCenter);
+
+      const nucFloor = new THREE.Mesh(
+        new THREE.BoxGeometry(NUCLEUS_SIZE, 0.16, NUCLEUS_SIZE),
+        new THREE.MeshStandardMaterial({
+          map: createFloorTexture(nuc.color, nuc.accent, 'prism', nuc.acronym),
+          roughness: 0.76,
+          metalness: 0.05
+        })
+      );
+      nucFloor.position.y = 0.08;
+      nucFloor.receiveShadow = true;
+      nucFloor.userData = { type: 'nucleus', nucleusIndex: nIdx, nucleus: nuc };
+      nucGroup.add(nucFloor);
+
+      buildWallWithPortal(nucGroup, NUCLEUS_SIZE, 'horizontal', -NUCLEUS_SIZE / 2, WALL_HEIGHT, wallMaterial, true);
+      buildWallWithPortal(nucGroup, NUCLEUS_SIZE, 'vertical', -NUCLEUS_SIZE / 2, WALL_HEIGHT, wallMaterial, true);
+      buildWallWithPortal(nucGroup, NUCLEUS_SIZE, 'vertical', NUCLEUS_SIZE / 2, 0.72, wallMaterial, false);
+      buildWallWithPortal(nucGroup, NUCLEUS_SIZE, 'horizontal', NUCLEUS_SIZE / 2, 0.72, wallMaterial, false);
+
+      const trimMat = new THREE.MeshStandardMaterial({ color: nuc.color, roughness: 0.45 });
+      const tBack = new THREE.Mesh(new THREE.BoxGeometry(NUCLEUS_SIZE + 0.1, 0.22, WALL_THICK + 0.08), trimMat);
+      tBack.position.set(0, WALL_HEIGHT + 0.18, -NUCLEUS_SIZE / 2);
+      nucGroup.add(tBack);
+
+      const tLeft = new THREE.Mesh(new THREE.BoxGeometry(WALL_THICK + 0.08, 0.22, NUCLEUS_SIZE + 0.1), trimMat);
+      tLeft.position.set(-NUCLEUS_SIZE / 2, WALL_HEIGHT + 0.18, 0);
+      nucGroup.add(tLeft);
+
+      const signMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(5.8, 1.15, 0.18),
+        new THREE.MeshBasicMaterial({
+          map: createRoomSignTexture(nuc.acronym, nuc.name, nuc.color, nuc.accent)
+        })
+      );
+      signMesh.position.set(0, WALL_HEIGHT + 0.92, -NUCLEUS_SIZE / 2);
+      signMesh.userData = { type: 'nucleus', nucleusIndex: nIdx, nucleus: nuc };
+      nucGroup.add(signMesh);
+
+      const nucLight = new THREE.PointLight(nuc.accent, 0.65, 16, 1.5);
+      nucLight.position.set(0, 3.8, 0);
+      nucGroup.add(nucLight);
+
+      const nucStation = buildOfficeWorkstation(nuc.acronym, nuc.color, nuc.accent, 90 + nIdx);
+      nucStation.position.set(1.8, 0.16, 1.8);
+      nucStation.rotation.y = -Math.PI / 4;
+      nucGroup.add(nucStation);
+
+      const nucCabinet = buildOfficeCabinetAndPlant(nuc.color);
+      nucCabinet.position.set(-2.4, 0.16, 2.4);
+      nucCabinet.rotation.y = Math.PI / 2;
+      nucGroup.add(nucCabinet);
+
+      scene.add(nucGroup);
+      nucleusObjects.push({
+        nucleusIndex: nIdx,
+        nucleus: nuc,
+        center: nucCenter,
+        group: nucGroup,
+        floorMesh: nucFloor,
+        light: nucLight
+      });
+
+      // Passarela conectando a Sala Central CPPS (0,0) ao Núcleo
+      addBridge(new THREE.Vector3(0, 0, 0), nucCenter, nuc.accent, 2.8);
+    });
+
+    // ==================== 3. SALAS DAS 16 POLÍTICAS ====================
+    function createPolicyBanner(policyIndex: number, policy: Policy, roomGroup: THREE.Group) {
+      const bannerGroup = new THREE.Group();
+      bannerGroup.position.set(-ROOM_SIZE / 2 + 0.24, 1.85, -2.85);
+      bannerGroup.rotation.y = Math.PI / 2;
+
+      const backing = new THREE.Mesh(new THREE.BoxGeometry(1.68, 2.38, 0.08), goldFrameMaterial);
+      backing.castShadow = true;
+      bannerGroup.add(backing);
+
+      const bannerTex = createPolicyBannerTexture(policy);
+      const bannerMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.56, 2.26),
+        new THREE.MeshBasicMaterial({ map: bannerTex })
+      );
+      bannerMesh.position.z = 0.045;
+      bannerMesh.userData = { type: 'banner', policyIndex, policy };
+      bannerGroup.add(bannerMesh);
+      bannerMeshes.push(bannerMesh);
+
+      roomGroup.add(bannerGroup);
+    }
+
+    function createFramedArtwork(
+      policyIndex: number,
+      policy: Policy,
+      photo: PhotoItem,
+      slotIndex: number,
+      roomGroup: THREE.Group
+    ) {
+      const wallConfigs = [
+        { pos: new THREE.Vector3(-2.85, 1.85, -ROOM_SIZE / 2 + 0.24), rotY: 0 },
+        { pos: new THREE.Vector3(2.85, 1.85, -ROOM_SIZE / 2 + 0.24), rotY: 0 },
+        { pos: new THREE.Vector3(-ROOM_SIZE / 2 + 0.24, 1.85, 2.85), rotY: Math.PI / 2 }
+      ];
+
+      const cfg = wallConfigs[slotIndex % wallConfigs.length];
+      const frameGroup = new THREE.Group();
+      frameGroup.position.copy(cfg.pos);
+      frameGroup.rotation.y = cfg.rotY;
+
+      const frameMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(2.15, 1.62, 0.12),
+        slotIndex % 2 === 0 ? woodTrimMaterial : goldFrameMaterial
+      );
+      frameMesh.castShadow = true;
+      frameGroup.add(frameMesh);
+
+      const matMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.95, 1.42),
+        new THREE.MeshBasicMaterial({ color: '#f5ede0' })
+      );
+      matMesh.position.z = 0.065;
+      frameGroup.add(matMesh);
+
+      const artMaterial = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+      const artMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.76, 1.24), artMaterial);
+      artMesh.position.z = 0.072;
+      artMesh.userData = { type: 'artwork', policyIndex, photoIndex: slotIndex, policy, photo };
+      frameGroup.add(artMesh);
+      artworkMeshes.push(artMesh);
+
+      const lampMesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.11, 0.2), woodTrimMaterial);
+      lampMesh.position.set(0, 1.15, 0.2);
+      frameGroup.add(lampMesh);
+
+      const applyLoadedTexture = (tex: THREE.Texture, imgW: number, imgH: number) => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        artMaterial.map = tex;
+        artMaterial.needsUpdate = true;
+
+        const ratio = imgW && imgH ? imgW / imgH : 4 / 3;
+        let artW = 1.76;
+        let artH = 1.24;
+        if (ratio < 0.92) {
+          artW = 1.2;
+          artH = 1.68;
+        } else if (ratio > 1.55) {
+          artW = 1.92;
+          artH = 1.14;
+        }
+
+        artMesh.geometry.dispose();
+        artMesh.geometry = new THREE.PlaneGeometry(artW, artH);
+
+        matMesh.geometry.dispose();
+        matMesh.geometry = new THREE.PlaneGeometry(artW + 0.18, artH + 0.18);
+
+        frameMesh.geometry.dispose();
+        frameMesh.geometry = new THREE.BoxGeometry(artW + 0.36, artH + 0.36, 0.12);
+
+        lampMesh.position.y = (artH + 0.36) / 2 + 0.28;
+      };
+
+      const loader = new THREE.TextureLoader();
+      const fallbackUrl = generateArtworkDataURL(policy, photo, slotIndex);
+      const targetUrl = photo.imageUrl || fallbackUrl;
+
+      loader.load(
+        targetUrl,
+        (tex) => {
+          const img = tex.image as HTMLImageElement | undefined;
+          applyLoadedTexture(tex, img?.naturalWidth || 640, img?.naturalHeight || 480);
+        },
+        undefined,
+        () => {
+          loader.load(fallbackUrl, (fbTex) => {
+            applyLoadedTexture(fbTex, 640, 480);
+          });
+        }
+      );
+
+      roomGroup.add(frameGroup);
+    }
+
+    INITIAL_POLICIES.forEach((policy, index) => {
+      const [gx, gz] = policy.gridSlot;
+      const roomCenter = new THREE.Vector3(gx, 0, gz);
+
+      const roomGroup = new THREE.Group();
+      roomGroup.position.copy(roomCenter);
+
+      const floorMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(ROOM_SIZE, 0.16, ROOM_SIZE),
+        new THREE.MeshStandardMaterial({
+          map: createFloorTexture(policy.color, policy.accent, policy.pattern, policy.number),
+          roughness: 0.78,
+          metalness: 0.05
+        })
+      );
+      floorMesh.position.y = 0.08;
+      floorMesh.receiveShadow = true;
+      floorMesh.userData = { type: 'room', policyIndex: index, policy };
+      roomGroup.add(floorMesh);
+
+      buildWallWithPortal(roomGroup, ROOM_SIZE, 'horizontal', -ROOM_SIZE / 2, WALL_HEIGHT, wallMaterial, true);
+      buildWallWithPortal(roomGroup, ROOM_SIZE, 'vertical', -ROOM_SIZE / 2, WALL_HEIGHT, wallMaterial, true);
+      buildWallWithPortal(roomGroup, ROOM_SIZE, 'vertical', ROOM_SIZE / 2, 0.72, wallMaterial, false);
+      buildWallWithPortal(roomGroup, ROOM_SIZE, 'horizontal', ROOM_SIZE / 2, 0.72, wallMaterial, false);
+
+      const trimMat = new THREE.MeshStandardMaterial({ color: policy.color, roughness: 0.45 });
+      const trimBack = new THREE.Mesh(new THREE.BoxGeometry(ROOM_SIZE + 0.1, 0.22, WALL_THICK + 0.08), trimMat);
+      trimBack.position.set(0, WALL_HEIGHT + 0.18, -ROOM_SIZE / 2);
+      roomGroup.add(trimBack);
+
+      const trimLeft = new THREE.Mesh(new THREE.BoxGeometry(WALL_THICK + 0.08, 0.22, ROOM_SIZE + 0.1), trimMat);
+      trimLeft.position.set(-ROOM_SIZE / 2, WALL_HEIGHT + 0.18, 0);
+      roomGroup.add(trimLeft);
+
+      const signMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(5.2, 1.08, 0.18),
+        new THREE.MeshBasicMaterial({
+          map: createRoomSignTexture(policy.number, policy.title, policy.color, policy.accent)
+        })
+      );
+      signMesh.position.set(0, WALL_HEIGHT + 0.9, -ROOM_SIZE / 2);
+      signMesh.userData = { type: 'room', policyIndex: index, policy };
+      roomGroup.add(signMesh);
+
+      const roomLight = new THREE.PointLight('#ffdfba', 0.42, 14, 1.6);
+      roomLight.position.set(0.4, 3.6, 0.4);
+      roomGroup.add(roomLight);
+
+      const workstation1 = buildOfficeWorkstation(
+        `${policy.number} ${policy.shortTitle}`,
+        policy.color,
+        policy.accent,
+        index * 3 + 1
+      );
+      workstation1.position.set(2.45, 0.16, 2.25);
+      workstation1.rotation.y = -Math.PI / 5;
+      roomGroup.add(workstation1);
+
+      const cabinetAndPlant = buildOfficeCabinetAndPlant(policy.color);
+      cabinetAndPlant.position.set(-2.85, 0.16, 3.25);
+      cabinetAndPlant.rotation.y = Math.PI / 2;
+      roomGroup.add(cabinetAndPlant);
+
+      createPolicyBanner(index, policy, roomGroup);
+
+      policy.photos.forEach((photo, pIdx) => {
+        createFramedArtwork(index, policy, photo, pIdx, roomGroup);
+      });
+
+      scene.add(roomGroup);
+      roomObjects.push({ policyIndex: index, policy, center: roomCenter, group: roomGroup, floorMesh, light: roomLight });
+
+      // Conecta cada sala de política diretamente ao seu Núcleo (NEQ, NPS ou NAPE)
+      const parentNuc = nucleusObjects.find((n) => n.nucleus.id === policy.nucleus);
+      if (parentNuc) {
+        addBridge(parentNuc.center, roomCenter, policy.accent, 2.1);
+      }
+    });
+
+    // ==================== 4. EQUIPES E PESSOAS NA CENA ====================
     const visitorsGroup = new THREE.Group();
     visitorsGroupRef.current = visitorsGroup;
     const visitorAgents: VisitorAgent[] = [];
     const visitorHitMeshes: THREE.Object3D[] = [];
 
-    roomObjects.forEach((room, rIdx) => {
-      const worker1Seed = rIdx * 11 + 2;
-      const worker1 = buildTechnicalPersonMesh(worker1Seed, room.policy, { seated: true });
-      const w1DeskOffset = new THREE.Vector3(2.85, 0.16, 2.65);
-      const w1Rot = -Math.PI / 5;
-      const w1ChairLocal = new THREE.Vector3(-0.05, 0, 0.44).applyAxisAngle(
-        new THREE.Vector3(0, 1, 0),
-        w1Rot
-      );
-      const w1WorldPos = room.center.clone().add(w1DeskOffset).add(w1ChairLocal);
-      worker1.personGroup.position.copy(w1WorldPos);
-      worker1.personGroup.rotation.y = w1Rot + Math.PI;
+    // 3 PESSOAS TRABALHANDO NOS COMPUTADORES DA SALA CENTRAL CPPS
+    const centralWorkerRoles = [
+      'Coordenação NEQ • Equidades',
+      'Coordenação Geral • CPPS POA',
+      'Coordenação NAPE / NPS • DAPS'
+    ];
+    centralDeskOffsetsX.forEach((dx, idx) => {
+      const seed = 300 + idx * 7;
+      const nucRef = NUCLEI[idx];
+      const polRef = INITIAL_POLICIES[idx];
+      const worker = buildTechnicalPersonMesh(seed, nucRef.color, nucRef.accent, { seated: true });
+      const chairWorldPos = new THREE.Vector3(dx - 0.05, 0.18, centralDeskZ + 0.44);
+      worker.personGroup.position.copy(chairWorldPos);
+      worker.personGroup.rotation.y = Math.PI; // Sentado de frente para o monitor
 
-      const roleTitle1 = TECHNICAL_ROLES[rIdx % TECHNICAL_ROLES.length];
-      worker1.hitBox.userData = {
+      worker.hitBox.userData = {
+        type: 'visitor',
+        policyIndex: -2,
+        policy: polRef,
+        roleTitle: centralWorkerRoles[idx],
+        actionLabel: 'Trabalhando na sala central CPPS / SMS Porto Alegre'
+      };
+      visitorsGroup.add(worker.personGroup);
+      visitorHitMeshes.push(worker.hitBox);
+
+      visitorAgents.push({
+        group: worker.personGroup,
+        leftLeg: worker.leftLeg,
+        rightLeg: worker.rightLeg,
+        leftArm: worker.leftArm,
+        rightArm: worker.rightArm,
+        head: worker.head,
+        mode: 'work',
+        startPos: chairWorldPos.clone(),
+        endPos: chairWorldPos.clone(),
+        progress: 0,
+        speed: 0,
+        phase: seed * 1.2,
+        basePos: chairWorldPos.clone(),
+        baseRotY: Math.PI,
+        roleTitle: centralWorkerRoles[idx],
+        policy: polRef
+      });
+    });
+
+    // Trabalhadores nos 3 Núcleos
+    nucleusObjects.forEach((nucObj, nIdx) => {
+      const seed = 400 + nIdx * 9;
+      const polRef = INITIAL_POLICIES.find((p) => p.nucleus === nucObj.nucleus.id) || INITIAL_POLICIES[0];
+      const worker = buildTechnicalPersonMesh(seed, nucObj.nucleus.color, nucObj.nucleus.accent, {
+        seated: true
+      });
+      const deskOffset = new THREE.Vector3(1.8, 0.16, 1.8);
+      const rot = -Math.PI / 4;
+      const chairLocal = new THREE.Vector3(-0.05, 0, 0.44).applyAxisAngle(
+        new THREE.Vector3(0, 1, 0),
+        rot
+      );
+      const wPos = nucObj.center.clone().add(deskOffset).add(chairLocal);
+      worker.personGroup.position.copy(wPos);
+      worker.personGroup.rotation.y = rot + Math.PI;
+
+      worker.hitBox.userData = {
+        type: 'visitor',
+        policyIndex: -10 - nIdx,
+        policy: polRef,
+        roleTitle: `Equipe ${nucObj.nucleus.acronym} • ${nucObj.nucleus.name}`,
+        actionLabel: 'Articulando políticas do núcleo'
+      };
+      visitorsGroup.add(worker.personGroup);
+      visitorHitMeshes.push(worker.hitBox);
+
+      visitorAgents.push({
+        group: worker.personGroup,
+        leftLeg: worker.leftLeg,
+        rightLeg: worker.rightLeg,
+        leftArm: worker.leftArm,
+        rightArm: worker.rightArm,
+        head: worker.head,
+        mode: 'work',
+        startPos: wPos.clone(),
+        endPos: wPos.clone(),
+        progress: 0,
+        speed: 0,
+        phase: seed,
+        basePos: wPos.clone(),
+        baseRotY: rot + Math.PI,
+        roleTitle: `Equipe ${nucObj.nucleus.acronym}`,
+        policy: polRef
+      });
+    });
+
+    // Trabalhadores e observadores nas 16 salas de políticas
+    roomObjects.forEach((room, rIdx) => {
+      const workerSeed = rIdx * 11 + 2;
+      const worker = buildTechnicalPersonMesh(workerSeed, room.policy.color, room.policy.accent, {
+        seated: true
+      });
+      const deskOffset = new THREE.Vector3(2.45, 0.16, 2.25);
+      const wRot = -Math.PI / 5;
+      const chairLocal = new THREE.Vector3(-0.05, 0, 0.44).applyAxisAngle(
+        new THREE.Vector3(0, 1, 0),
+        wRot
+      );
+      const wWorldPos = room.center.clone().add(deskOffset).add(chairLocal);
+      worker.personGroup.position.copy(wWorldPos);
+      worker.personGroup.rotation.y = wRot + Math.PI;
+
+      const roleTitle = TECHNICAL_ROLES[rIdx % TECHNICAL_ROLES.length];
+      worker.hitBox.userData = {
         type: 'visitor',
         policyIndex: rIdx,
         policy: room.policy,
-        roleTitle: roleTitle1,
+        roleTitle,
         actionLabel: 'Monitorando indicadores e planos municipais'
       };
-      visitorsGroup.add(worker1.personGroup);
-      visitorHitMeshes.push(worker1.hitBox);
+      visitorsGroup.add(worker.personGroup);
+      visitorHitMeshes.push(worker.hitBox);
 
       visitorAgents.push({
-        group: worker1.personGroup,
-        leftLeg: worker1.leftLeg,
-        rightLeg: worker1.rightLeg,
-        leftArm: worker1.leftArm,
-        rightArm: worker1.rightArm,
-        head: worker1.head,
+        group: worker.personGroup,
+        leftLeg: worker.leftLeg,
+        rightLeg: worker.rightLeg,
+        leftArm: worker.leftArm,
+        rightArm: worker.rightArm,
+        head: worker.head,
         mode: 'work',
-        roomIndex: rIdx,
-        nextRoomIndex: rIdx,
+        startPos: wWorldPos.clone(),
+        endPos: wWorldPos.clone(),
         progress: 0,
         speed: 0,
-        phase: worker1Seed * 1.1,
-        basePos: w1WorldPos.clone(),
-        baseRotY: w1Rot + Math.PI,
-        roleTitle: roleTitle1,
+        phase: workerSeed * 1.1,
+        basePos: wWorldPos.clone(),
+        baseRotY: wRot + Math.PI,
+        roleTitle,
         policy: room.policy
       });
 
       if (rIdx % 2 === 0) {
-        const worker2Seed = rIdx * 11 + 5;
-        const worker2 = buildTechnicalPersonMesh(worker2Seed, room.policy, { seated: true });
-        const w2DeskOffset = new THREE.Vector3(3.15, 0.16, -2.55);
-        const w2Rot = -Math.PI / 2.3;
-        const w2ChairLocal = new THREE.Vector3(-0.05, 0, 0.44).applyAxisAngle(
-          new THREE.Vector3(0, 1, 0),
-          w2Rot
-        );
-        const w2WorldPos = room.center.clone().add(w2DeskOffset).add(w2ChairLocal);
-        worker2.personGroup.position.copy(w2WorldPos);
-        worker2.personGroup.rotation.y = w2Rot + Math.PI;
+        const obsSeed = rIdx * 7 + 1;
+        const obs = buildTechnicalPersonMesh(obsSeed, room.policy.color, room.policy.accent, {
+          hasClipboard: true
+        });
+        const localOffset = new THREE.Vector3(-2.3, 0.16, -2.1);
+        const worldPos = room.center.clone().add(localOffset);
+        obs.personGroup.position.copy(worldPos);
 
-        const roleTitle2 = TECHNICAL_ROLES[(rIdx + 2) % TECHNICAL_ROLES.length];
-        worker2.hitBox.userData = {
+        const lookTarget = room.center.clone().add(new THREE.Vector3(-ROOM_SIZE / 2, 0.16, -2.85));
+        const angleToArt = Math.atan2(lookTarget.x - worldPos.x, lookTarget.z - worldPos.z);
+        obs.personGroup.rotation.y = angleToArt;
+
+        obs.hitBox.userData = {
           type: 'visitor',
           policyIndex: rIdx,
           policy: room.policy,
-          roleTitle: roleTitle2,
-          actionLabel: 'Articulando ações na rede municipal'
+          roleTitle: TECHNICAL_ROLES[(rIdx + 1) % TECHNICAL_ROLES.length],
+          actionLabel: 'Analisando painel resumo da política na sala'
         };
-        visitorsGroup.add(worker2.personGroup);
-        visitorHitMeshes.push(worker2.hitBox);
+        visitorsGroup.add(obs.personGroup);
+        visitorHitMeshes.push(obs.hitBox);
 
         visitorAgents.push({
-          group: worker2.personGroup,
-          leftLeg: worker2.leftLeg,
-          rightLeg: worker2.rightLeg,
-          leftArm: worker2.leftArm,
-          rightArm: worker2.rightArm,
-          head: worker2.head,
-          mode: 'work',
-          roomIndex: rIdx,
-          nextRoomIndex: rIdx,
+          group: obs.personGroup,
+          leftLeg: obs.leftLeg,
+          rightLeg: obs.rightLeg,
+          leftArm: obs.leftArm,
+          rightArm: obs.rightArm,
+          head: obs.head,
+          mode: 'observe',
+          startPos: worldPos.clone(),
+          endPos: worldPos.clone(),
           progress: 0,
           speed: 0,
-          phase: worker2Seed * 1.4,
-          basePos: w2WorldPos.clone(),
-          baseRotY: w2Rot + Math.PI,
-          roleTitle: roleTitle2,
+          phase: obsSeed * 1.3,
+          basePos: worldPos.clone(),
+          baseRotY: angleToArt,
+          roleTitle: TECHNICAL_ROLES[(rIdx + 1) % TECHNICAL_ROLES.length],
           policy: room.policy
         });
       }
+    });
 
-      const obsSeed = rIdx * 7 + 1;
-      const obs = buildTechnicalPersonMesh(obsSeed, room.policy, { hasClipboard: true });
-      const localOffset = new THREE.Vector3(-2.6, 0.16, -2.5 + (rIdx % 3) * 0.45);
-      const worldPos = room.center.clone().add(localOffset);
-      obs.personGroup.position.copy(worldPos);
+    // Caminhantes circulando pelas passarelas entre CPPS -> Núcleos -> Políticas
+    roomObjects.forEach((room, rIdx) => {
+      if (rIdx % 2 !== 0) return;
+      const parentNuc = nucleusObjects.find((n) => n.nucleus.id === room.policy.nucleus);
+      if (!parentNuc) return;
 
-      const lookTarget = room.center.clone().add(new THREE.Vector3(-ROOM_SIZE / 2, 0.16, -3.35));
-      const angleToArt = Math.atan2(lookTarget.x - worldPos.x, lookTarget.z - worldPos.z);
-      obs.personGroup.rotation.y = angleToArt;
-
-      const obsRole = TECHNICAL_ROLES[(rIdx + 1) % TECHNICAL_ROLES.length];
-      obs.hitBox.userData = {
+      const seed = 500 + rIdx * 5;
+      const walker = buildTechnicalPersonMesh(seed, room.policy.color, room.policy.accent, {
+        hasClipboard: true
+      });
+      walker.hitBox.userData = {
         type: 'visitor',
         policyIndex: rIdx,
         policy: room.policy,
-        roleTitle: obsRole,
-        actionLabel: 'Analisando painel resumo da política na sala'
+        roleTitle: `Articulação ${room.policy.nucleus} ↔ ${room.policy.shortTitle}`,
+        actionLabel: 'Em deslocamento pela passarela do núcleo'
       };
-      visitorsGroup.add(obs.personGroup);
-      visitorHitMeshes.push(obs.hitBox);
-
-      visitorAgents.push({
-        group: obs.personGroup,
-        leftLeg: obs.leftLeg,
-        rightLeg: obs.rightLeg,
-        leftArm: obs.leftArm,
-        rightArm: obs.rightArm,
-        head: obs.head,
-        mode: 'observe',
-        roomIndex: rIdx,
-        nextRoomIndex: (rIdx + 1) % roomObjects.length,
-        progress: 0,
-        speed: 0,
-        phase: obsSeed * 1.3,
-        basePos: worldPos.clone(),
-        baseRotY: angleToArt,
-        roleTitle: obsRole,
-        policy: room.policy
-      });
-    });
-
-    const numWalkers = 10;
-    for (let w = 0; w < numWalkers; w++) {
-      const startRoomIdx = (w * 2) % roomObjects.length;
-      const nextRoomIdx = (startRoomIdx + 1) % roomObjects.length;
-      const policy = roomObjects[startRoomIdx].policy;
-      const seed = 100 + w * 5;
-
-      const walker = buildTechnicalPersonMesh(seed, policy, { hasClipboard: w % 2 === 1 });
-      const roleTitle = TECHNICAL_ROLES[w % TECHNICAL_ROLES.length];
-      walker.hitBox.userData = {
-        type: 'visitor',
-        policyIndex: startRoomIdx,
-        policy,
-        roleTitle,
-        actionLabel: 'Em deslocamento entre as salas da CPPS'
-      };
-
       visitorsGroup.add(walker.personGroup);
       visitorHitMeshes.push(walker.hitBox);
 
@@ -2467,62 +2780,15 @@ export default function CPPSGaleriaPage() {
         rightArm: walker.rightArm,
         head: walker.head,
         mode: 'walk',
-        roomIndex: startRoomIdx,
-        nextRoomIndex: nextRoomIdx,
-        progress: (w * 0.37) % 1,
-        speed: 0.14 + (w % 4) * 0.025,
-        phase: w * 2.1,
+        startPos: parentNuc.center.clone(),
+        endPos: room.center.clone(),
+        progress: (rIdx * 0.23) % 1,
+        speed: 0.16,
+        phase: rIdx * 1.7,
         basePos: new THREE.Vector3(),
         baseRotY: 0,
-        roleTitle,
-        policy
-      });
-    }
-
-    [
-      { pos: new THREE.Vector3(2.8, 0.22, 3.1), target: new THREE.Vector3(0, 0.22, 0), seed: 201 },
-      { pos: new THREE.Vector3(3.4, 0.22, 2.2), target: new THREE.Vector3(0, 0.22, 0), seed: 202 },
-      { pos: new THREE.Vector3(-12.2, 0.08, 1.4), target: new THREE.Vector3(-12.2, 0.08, 0), seed: 203 },
-      { pos: new THREE.Vector3(12.2, 0.08, -1.4), target: new THREE.Vector3(12.2, 0.08, 0), seed: 204 }
-    ].forEach((plazaVisitor, idx) => {
-      const pol = INITIAL_POLICIES[idx];
-      const v = buildTechnicalPersonMesh(plazaVisitor.seed, pol, { hasClipboard: idx === 0 });
-      v.personGroup.position.copy(plazaVisitor.pos);
-      const rot = Math.atan2(
-        plazaVisitor.target.x - plazaVisitor.pos.x,
-        plazaVisitor.target.z - plazaVisitor.pos.z
-      );
-      v.personGroup.rotation.y = rot;
-
-      v.hitBox.userData = {
-        type: 'visitor',
-        policyIndex: -2,
-        policy: pol,
-        roleTitle: idx < 2 ? 'Coordenação CPPS / DAPS POA' : 'Equipe Municipal • SMS POA',
-        actionLabel:
-          idx < 2 ? 'Acompanhando painel geral no pátio central' : 'Conversando na esplanada'
-      };
-
-      visitorsGroup.add(v.personGroup);
-      visitorHitMeshes.push(v.hitBox);
-
-      visitorAgents.push({
-        group: v.personGroup,
-        leftLeg: v.leftLeg,
-        rightLeg: v.rightLeg,
-        leftArm: v.leftArm,
-        rightArm: v.rightArm,
-        head: v.head,
-        mode: 'observe',
-        roomIndex: 0,
-        nextRoomIndex: 1,
-        progress: 0,
-        speed: 0,
-        phase: idx * 1.9,
-        basePos: plazaVisitor.pos.clone(),
-        baseRotY: rot,
-        roleTitle: idx < 2 ? 'Coordenação CPPS / DAPS POA' : 'Equipe Municipal • SMS POA',
-        policy: pol
+        roleTitle: `Articulação ${room.policy.nucleus}`,
+        policy: room.policy
       });
     });
 
@@ -2534,11 +2800,13 @@ export default function CPPSGaleriaPage() {
       camera,
       controls,
       roomObjects,
+      nucleusObjects,
       artworkMeshes,
       bannerMeshes,
       walkwayStrips,
       visitorHitMeshes,
       screenPlane,
+      centralFloorMesh,
       addFrameToRoom: (policyIdx: number, policyObj: Policy, photoObj: PhotoItem, slotIdx: number) => {
         const rObj = roomObjects[policyIdx];
         if (rObj) createFramedArtwork(policyIdx, policyObj, photoObj, slotIdx, rObj.group);
@@ -2571,7 +2839,7 @@ export default function CPPSGaleriaPage() {
             visible: true,
             x: Math.min(e.clientX, window.innerWidth - 270),
             y: Math.min(e.clientY, window.innerHeight - 100),
-            tag: `Equipe Técnica • ${policy.shortTitle}`,
+            tag: `Equipe Técnica • ${policy.nucleus}`,
             title: roleTitle,
             sub: actionLabel,
             color: policy.accent
@@ -2587,10 +2855,10 @@ export default function CPPSGaleriaPage() {
           visible: true,
           x: Math.min(e.clientX, window.innerWidth - 270),
           y: Math.min(e.clientY, window.innerHeight - 100),
-          tag: 'Pátio Central • CPPS POA',
-          title: 'Telão Institucional das 17 Políticas',
+          tag: 'Sala Central • CPPS POA',
+          title: 'Telão Institucional da CPPS',
           sub: 'Clique para assistir em tela ampla ou carregar vídeo (.mp4)',
-          color: '#76c7c0'
+          color: '#fbbf24'
         });
         return;
       }
@@ -2603,7 +2871,7 @@ export default function CPPSGaleriaPage() {
           visible: true,
           x: Math.min(e.clientX, window.innerWidth - 270),
           y: Math.min(e.clientY, window.innerHeight - 100),
-          tag: `Banner Resumo • ${policy.number}`,
+          tag: `${policy.nucleus} • Banner ${policy.number}`,
           title: `Atuação: ${policy.shortTitle}`,
           sub: 'Clique para ler o resumo completo e as entregas da área',
           color: policy.accent
@@ -2619,10 +2887,44 @@ export default function CPPSGaleriaPage() {
           visible: true,
           x: Math.min(e.clientX, window.innerWidth - 270),
           y: Math.min(e.clientY, window.innerHeight - 100),
-          tag: `Obra • ${policy.shortTitle}`,
+          tag: `${policy.nucleus} • ${policy.shortTitle}`,
           title: photo.title,
           sub: 'Clique para abrir a fotografia ampliada',
           color: policy.accent
+        });
+        return;
+      }
+
+      const nucHits = raycaster.intersectObjects(
+        nucleusObjects.map((n) => n.floorMesh),
+        false
+      );
+      if (nucHits.length > 0) {
+        const { nucleus } = nucHits[0].object.userData as { nucleus: NucleusConfig };
+        renderer.domElement.style.cursor = 'pointer';
+        setTooltip({
+          visible: true,
+          x: Math.min(e.clientX, window.innerWidth - 270),
+          y: Math.min(e.clientY, window.innerHeight - 100),
+          tag: `Núcleo Estratégico • ${nucleus.acronym}`,
+          title: nucleus.name,
+          sub: 'Clique para aproximar a câmera neste núcleo',
+          color: nucleus.accent
+        });
+        return;
+      }
+
+      const centralHits = raycaster.intersectObject(centralFloorMesh, false);
+      if (centralHits.length > 0) {
+        renderer.domElement.style.cursor = 'pointer';
+        setTooltip({
+          visible: true,
+          x: Math.min(e.clientX, window.innerWidth - 270),
+          y: Math.min(e.clientY, window.innerHeight - 100),
+          tag: 'Sala Central • DAPS / SMS POA',
+          title: 'CPPS — Coordenação de Políticas Públicas de Saúde',
+          sub: 'Clique para aproximar a câmera na sala central',
+          color: '#fbbf24'
         });
         return;
       }
@@ -2638,7 +2940,7 @@ export default function CPPSGaleriaPage() {
           visible: true,
           x: Math.min(e.clientX, window.innerWidth - 270),
           y: Math.min(e.clientY, window.innerHeight - 100),
-          tag: `Sala ${policy.number} • CPPS`,
+          tag: `${policy.nucleus} • Sala ${policy.number}`,
           title: policy.title,
           sub: 'Clique para aproximar a câmera nesta sala',
           color: policy.accent
@@ -2661,6 +2963,8 @@ export default function CPPSGaleriaPage() {
         if (visitorHits.length > 0) {
           const { policyIndex } = visitorHits[0].object.userData as { policyIndex: number };
           if (policyIndex >= 0) focusRoomRef.current(policyIndex, false);
+          else if (policyIndex === -2) focusCentralRef.current(false);
+          else if (policyIndex <= -10) focusNucleusRef.current(Math.abs(policyIndex) - 10, false);
           return;
         }
       }
@@ -2688,6 +2992,22 @@ export default function CPPSGaleriaPage() {
           photoIndex: number;
         };
         setSelectedArtwork({ policyIndex, photoIndex });
+        return;
+      }
+
+      const nucHits = raycaster.intersectObjects(
+        nucleusObjects.map((n) => n.floorMesh),
+        false
+      );
+      if (nucHits.length > 0) {
+        const { nucleusIndex } = nucHits[0].object.userData as { nucleusIndex: number };
+        focusNucleusRef.current(nucleusIndex, false);
+        return;
+      }
+
+      const centralHits = raycaster.intersectObject(centralFloorMesh, false);
+      if (centralHits.length > 0) {
+        focusCentralRef.current(false);
         return;
       }
 
@@ -2734,35 +3054,26 @@ export default function CPPSGaleriaPage() {
         offCtx.fillStyle = grad;
         offCtx.fillRect(0, 0, W, H);
 
-        offCtx.save();
-        offCtx.strokeStyle = 'rgba(217, 155, 67, 0.22)';
-        offCtx.lineWidth = 3;
-        offCtx.beginPath();
-        offCtx.arc(W - 160, H / 2, 160 + Math.sin(elapsed * 2) * 10, 0, Math.PI * 2);
-        offCtx.stroke();
-        offCtx.restore();
-
         offCtx.fillStyle = '#d99b43';
         offCtx.font = 'bold 20px sans-serif';
-        offCtx.fillText('COORDENAÇÃO DE POLÍTICAS PÚBLICAS DE SAÚDE • DAPS / SMS POA', 56, 95);
+        offCtx.fillText('COORDENAÇÃO DE POLÍTICAS PÚBLICAS DE SAÚDE • DAPS / SMS POA', 56, 90);
 
         offCtx.fillStyle = '#f7efe4';
-        offCtx.font = 'bold 46px Georgia, serif';
-        offCtx.fillText('17 Políticas Públicas de Saúde', 56, 175);
-        offCtx.fillText('de Porto Alegre', 56, 232);
+        offCtx.font = 'bold 44px Georgia, serif';
+        offCtx.fillText('CPPS — 3 Núcleos & 16 Políticas', 56, 165);
 
         offCtx.fillStyle = '#d6c5b3';
         offCtx.font = '22px sans-serif';
-        offCtx.fillText('Equidade, integralidade e cuidado em rede na Atenção Primária à Saúde.', 56, 305);
+        offCtx.fillText('NEQ (Equidades) • NPS (Promoção de Saúde) • NAPE (Ações Programáticas)', 56, 225);
 
         INITIAL_POLICIES.forEach((p, idx) => {
           offCtx.fillStyle = p.color;
-          offCtx.fillRect(56 + idx * 48, 360, 38, 16);
+          offCtx.fillRect(56 + idx * 52, 290, 42, 18);
         });
 
         offCtx.fillStyle = '#76c7c0';
         offCtx.font = 'bold 18px sans-serif';
-        offCtx.fillText('▶ Clique neste telão para ampliar ou carregar vídeo institucional (.mp4)', 56, 435);
+        offCtx.fillText('▶ Clique neste telão para ampliar ou carregar vídeo institucional (.mp4)', 56, 395);
       } else {
         const p = INITIAL_POLICIES[slideIndex - 1];
         const grad = offCtx.createLinearGradient(0, 0, W, H);
@@ -2779,10 +3090,10 @@ export default function CPPSGaleriaPage() {
 
         offCtx.fillStyle = p.accent;
         offCtx.font = 'bold 22px sans-serif';
-        offCtx.fillText(`SALA ${p.number} DE 17 • REDE MUNICIPAL SUS POA`, 84, 105);
+        offCtx.fillText(`NÚCLEO ${p.nucleus} • POLÍTICA ${p.number} DE 16`, 84, 105);
 
         offCtx.fillStyle = '#f7efe4';
-        offCtx.font = 'bold 40px Georgia, serif';
+        offCtx.font = 'bold 38px Georgia, serif';
         offCtx.fillText(p.title, 84, 172);
 
         offCtx.fillStyle = '#e5d8c8';
@@ -2857,26 +3168,22 @@ export default function CPPSGaleriaPage() {
             agent.progress += agent.speed * dt;
             if (agent.progress >= 1) {
               agent.progress -= 1;
-              agent.roomIndex = agent.nextRoomIndex;
-              agent.nextRoomIndex = (agent.nextRoomIndex + 1) % roomObjects.length;
-              const newPolicy = roomObjects[agent.roomIndex].policy;
-              agent.policy = newPolicy;
-              const hitMesh = agent.group.children[agent.group.children.length - 1];
-              if (hitMesh) {
-                hitMesh.userData.policyIndex = agent.roomIndex;
-                hitMesh.userData.policy = newPolicy;
-              }
+              const tmp = agent.startPos.clone();
+              agent.startPos.copy(agent.endPos);
+              agent.endPos.copy(tmp);
             }
 
-            const startCenter = roomObjects[agent.roomIndex].center;
-            const endCenter = roomObjects[agent.nextRoomIndex].center;
-            const currentPos = new THREE.Vector3().lerpVectors(startCenter, endCenter, agent.progress);
+            const currentPos = new THREE.Vector3().lerpVectors(
+              agent.startPos,
+              agent.endPos,
+              agent.progress
+            );
             const stride = Math.sin(tSec * 7.5 + agent.phase);
 
             agent.group.position.set(currentPos.x, 0.16 + Math.abs(stride) * 0.035, currentPos.z);
             agent.group.rotation.y = Math.atan2(
-              endCenter.x - startCenter.x,
-              endCenter.z - startCenter.z
+              agent.endPos.x - agent.startPos.x,
+              agent.endPos.z - agent.startPos.z
             );
 
             agent.leftLeg.rotation.x = stride * 0.45;
@@ -2887,7 +3194,7 @@ export default function CPPSGaleriaPage() {
             const typing = Math.sin(tSec * 14 + agent.phase);
             agent.leftArm.rotation.x = -1.05 + typing * 0.09;
             agent.rightArm.rotation.x = -1.05 - typing * 0.09;
-            agent.group.rotation.y = agent.baseRotY + Math.sin(tSec * 1.1 + agent.phase) * 0.08;
+            agent.group.rotation.y = agent.baseRotY + Math.sin(tSec * 1.1 + agent.phase) * 0.06;
           } else {
             const idleWave = Math.sin(tSec * 1.8 + agent.phase);
             agent.group.rotation.y = agent.baseRotY + idleWave * 0.14;
@@ -2948,7 +3255,7 @@ export default function CPPSGaleriaPage() {
       mat.needsUpdate = true;
     }
 
-    showToast('🎬 Vídeo carregado no telão central!');
+    showToast('🎬 Vídeo carregado no telão da sala central CPPS!');
   };
 
   const handleAddPhotoSubmit = (e: React.FormEvent) => {
@@ -2995,7 +3302,10 @@ export default function CPPSGaleriaPage() {
   };
 
   const activePolicy = activeIndex >= 0 ? policies[activeIndex] : null;
-  const totalTourSteps = policies.length + 2;
+  const activeNucleus =
+    activeIndex <= -10 ? NUCLEI[Math.abs(activeIndex) - 10] || null : null;
+
+  const totalTourSteps = policies.length + 5;
   const tourProgressPct = Math.round(((tourStep + 1) / totalTourSteps) * 100);
 
   const modalPolicy = selectedArtwork ? policies[selectedArtwork.policyIndex] : null;
@@ -3031,7 +3341,7 @@ export default function CPPSGaleriaPage() {
         <div className="bg-[#221b16]/85 backdrop-blur-md border border-amber-200/20 shadow-xl rounded-2xl px-4 py-3 flex items-center gap-3.5 pointer-events-auto">
           <button
             onClick={() => setSidebarOpen((v) => !v)}
-            title="Alternar menu das 17 políticas"
+            title="Alternar menu dos núcleos e políticas"
             className="p-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/25 text-amber-200 transition active:scale-95"
           >
             <Menu className="w-5 h-5" />
@@ -3076,6 +3386,14 @@ export default function CPPSGaleriaPage() {
           </button>
 
           <button
+            onClick={() => focusCentralCPPS(false)}
+            className="bg-[#221b16]/85 backdrop-blur-md hover:bg-stone-800/90 text-stone-100 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 border border-amber-300/25 transition active:scale-95 shadow-lg"
+          >
+            <Layers className="w-4 h-4 text-amber-400" />
+            <span className="hidden sm:inline">Sala Central</span>
+          </button>
+
+          <button
             onClick={() => {
               setIsAutoTour(false);
               setVideoModalOpen(true);
@@ -3083,7 +3401,7 @@ export default function CPPSGaleriaPage() {
             className="bg-[#221b16]/85 backdrop-blur-md hover:bg-stone-800/90 text-stone-100 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 border border-stone-200/20 transition active:scale-95 shadow-lg"
           >
             <MonitorPlay className="w-4 h-4 text-emerald-400" />
-            <span className="hidden sm:inline">Vídeo Central</span>
+            <span className="hidden md:inline">Vídeo</span>
           </button>
 
           <button
@@ -3116,7 +3434,7 @@ export default function CPPSGaleriaPage() {
         <div className="p-4 border-b border-stone-200/15">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
-              Políticas Públicas (17)
+              Estrutura CPPS • 3 Núcleos
             </span>
             <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 font-semibold">
               {totalWorksCount} fotos
@@ -3127,42 +3445,93 @@ export default function CPPSGaleriaPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filtrar política..."
+              placeholder="Filtrar núcleo ou política..."
               className="w-full bg-stone-950/60 border border-stone-200/15 rounded-xl pl-8 pr-3 py-2 text-xs text-stone-100 placeholder-stone-400 focus:outline-none focus:border-amber-400/60"
             />
             <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-2.5" />
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
-          {filteredPolicies.map((policy) => {
-            const isActive = activeIndex === policy.originalIndex;
+        <div className="flex-1 overflow-y-auto p-2.5 space-y-3">
+          {/* Atalho Sala Central CPPS */}
+          <button
+            onClick={() => focusCentralCPPS(false)}
+            className={`w-full text-left px-3 py-2.5 rounded-xl flex items-center justify-between border transition ${
+              activeIndex === -2
+                ? 'bg-amber-500/25 border-amber-400/60 text-stone-100'
+                : 'bg-stone-900/50 hover:bg-stone-800/70 border-stone-200/10 text-stone-200'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="px-2 py-0.5 rounded-md bg-amber-500 text-stone-950 text-[10px] font-extrabold">
+                CPPS
+              </span>
+              <span className="text-xs font-bold">Sala Central (3 Estações)</span>
+            </div>
+          </button>
+
+          {/* Agrupamento pelos 3 Núcleos */}
+          {groupedPolicies.map(({ nucleus, nucleusIndex, items }) => {
+            if (items.length === 0 && searchQuery.trim() !== '') return null;
+            const isNucActive = activeIndex === -10 - nucleusIndex;
             return (
-              <button
-                key={policy.id}
-                onClick={() => {
-                  focusRoom(policy.originalIndex, false);
-                  if (typeof window !== 'undefined' && window.innerWidth < 768) setSidebarOpen(false);
-                }}
-                className={`w-full text-left px-3 py-2.5 rounded-xl flex items-center justify-between gap-2.5 transition ${
-                  isActive
-                    ? 'bg-amber-500/25 border border-amber-400/50 text-stone-100'
-                    : 'hover:bg-stone-800/65 border border-transparent text-stone-200/90'
-                }`}
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span
-                    style={{ backgroundColor: policy.color }}
-                    className="w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-bold text-stone-950 shrink-0"
-                  >
-                    {policy.number}
-                  </span>
-                  <div className="text-xs font-semibold truncate">{policy.title}</div>
+              <div key={nucleus.id} className="space-y-1">
+                <button
+                  onClick={() => focusNucleus(nucleusIndex, false)}
+                  className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between transition ${
+                    isNucActive
+                      ? 'bg-stone-800 border border-amber-400/40'
+                      : 'hover:bg-stone-800/50'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      style={{ backgroundColor: nucleus.color }}
+                      className="px-1.5 py-0.5 rounded text-[10px] font-extrabold text-stone-950 shrink-0"
+                    >
+                      {nucleus.acronym}
+                    </span>
+                    <span className="text-[11px] font-bold text-stone-200 truncate">
+                      {nucleus.name}
+                    </span>
+                  </div>
+                </button>
+
+                <div className="pl-2 space-y-1 border-l-2 border-stone-700/70 ml-2">
+                  {items.map((policy) => {
+                    const isActive = activeIndex === policy.originalIndex;
+                    return (
+                      <button
+                        key={policy.id}
+                        onClick={() => {
+                          focusRoom(policy.originalIndex, false);
+                          if (typeof window !== 'undefined' && window.innerWidth < 768) {
+                            setSidebarOpen(false);
+                          }
+                        }}
+                        className={`w-full text-left px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 transition ${
+                          isActive
+                            ? 'bg-amber-500/25 border border-amber-400/50 text-stone-100'
+                            : 'hover:bg-stone-800/65 border border-transparent text-stone-200/90'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            style={{ backgroundColor: policy.color }}
+                            className="w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-bold text-stone-950 shrink-0"
+                          >
+                            {policy.number}
+                          </span>
+                          <div className="text-xs font-medium truncate">{policy.title}</div>
+                        </div>
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-stone-950/60 text-stone-300 shrink-0 flex items-center gap-1">
+                          {policy.photos.length} <Camera className="w-2.5 h-2.5" />
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-stone-950/60 text-stone-300 shrink-0 flex items-center gap-1">
-                  {policy.photos.length} <Camera className="w-3 h-3" />
-                </span>
-              </button>
+              </div>
             );
           })}
         </div>
@@ -3177,7 +3546,9 @@ export default function CPPSGaleriaPage() {
                   activeIndex === -1
                     ? '#d99b43'
                     : activeIndex === -2
-                    ? '#76c7c0'
+                    ? '#fbbf24'
+                    : activeNucleus
+                    ? activeNucleus.color
                     : activePolicy?.color
               }}
               className="w-3.5 h-3.5 rounded-full shrink-0 shadow"
@@ -3188,8 +3559,10 @@ export default function CPPSGaleriaPage() {
                   {activeIndex === -1
                     ? 'Visão Panorâmica • CPPS Porto Alegre'
                     : activeIndex === -2
-                    ? 'Pátio Central • Apresentação Geral'
-                    : `Política ${activePolicy?.number} de 17 • Rede Municipal`}
+                    ? 'Sala Central CPPS • Coordenação Geral'
+                    : activeNucleus
+                    ? `Núcleo ${activeNucleus.acronym} • Ramo Estratégico`
+                    : `Núcleo ${activePolicy?.nucleus} • Política ${activePolicy?.number} de 16`}
                 </span>
                 {isAutoTour && (
                   <span className="text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500 text-stone-950 font-extrabold">
@@ -3199,9 +3572,11 @@ export default function CPPSGaleriaPage() {
               </div>
               <div className="text-xs sm:text-sm font-bold text-stone-100 truncate">
                 {activeIndex === -1
-                  ? 'Coordenação de Políticas Públicas de Saúde — SMS Porto Alegre'
+                  ? 'CPPS → NEQ (Equidades) • NPS (Promoção) • NAPE (Ações Programáticas)'
                   : activeIndex === -2
-                  ? 'Telão Institucional — Panorama das 17 Políticas Públicas de Saúde'
+                  ? 'Coordenação de Políticas Públicas de Saúde — Equipe Central'
+                  : activeNucleus
+                  ? `${activeNucleus.acronym} — ${activeNucleus.name}`
                   : activePolicy?.title}
               </div>
             </div>
@@ -3251,9 +3626,11 @@ export default function CPPSGaleriaPage() {
 
         <p className="text-xs text-stone-200/90 leading-relaxed bg-stone-950/45 rounded-xl px-3 py-2 border border-stone-200/10">
           {activeIndex === -1
-            ? 'Todas as 17 políticas públicas contam com salas conectadas, banner resumo na parede esquerda, registros fotográficos e estações de trabalho.'
+            ? 'Da Sala Central CPPS derivam os 3 núcleos estratégicos (NEQ, NPS e NAPE), conectando cada frente às suas respectivas salas temáticas.'
             : activeIndex === -2
-            ? 'Síntese da Coordenação de Políticas Públicas de Saúde (CPPS/DAPS): promovendo equidade, acesso universal e cuidado integral em Porto Alegre.'
+            ? 'Sala Central da CPPS com 3 estações de trabalho integradas e o telão institucional de monitoramento das políticas públicas.'
+            : activeNucleus
+            ? activeNucleus.summary
             : activePolicy?.summary}
         </p>
 
@@ -3283,7 +3660,7 @@ export default function CPPSGaleriaPage() {
             >
               <div>
                 <span className="text-[11px] font-extrabold uppercase tracking-widest opacity-85">
-                  Painel Curatorial • Política {bannerPolicy.number} de 17
+                  Núcleo {bannerPolicy.nucleus} • Política {bannerPolicy.number} de 16
                 </span>
                 <h2 className="text-xl sm:text-2xl font-bold font-serif leading-tight mt-0.5 text-white">
                   {bannerPolicy.title}
@@ -3350,18 +3727,16 @@ export default function CPPSGaleriaPage() {
               <span className="text-xs text-stone-400">
                 CPPS / DAPS • Secretaria Municipal de Saúde de Porto Alegre
               </span>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => {
-                    const nextIdx = (selectedBannerPolicyIndex + 1) % policies.length;
-                    setSelectedBannerPolicyIndex(nextIdx);
-                    focusRoom(nextIdx, false);
-                  }}
-                  className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-bold transition"
-                >
-                  Próxima Política →
-                </button>
-              </div>
+              <button
+                onClick={() => {
+                  const nextIdx = (selectedBannerPolicyIndex + 1) % policies.length;
+                  setSelectedBannerPolicyIndex(nextIdx);
+                  focusRoom(nextIdx, false);
+                }}
+                className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-bold transition"
+              >
+                Próxima Política →
+              </button>
             </div>
           </div>
         </div>
@@ -3423,7 +3798,7 @@ export default function CPPSGaleriaPage() {
                     style={{ backgroundColor: modalPolicy.color }}
                     className="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider text-stone-950"
                   >
-                    {modalPolicy.number} • {modalPolicy.shortTitle}
+                    {modalPolicy.nucleus} • {modalPolicy.shortTitle}
                   </span>
                   <button
                     onClick={() => setSelectedArtwork(null)}
@@ -3467,10 +3842,10 @@ export default function CPPSGaleriaPage() {
             <div className="px-6 py-4 border-b border-stone-200/15 flex items-center justify-between gap-3">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400">
-                  Telão do Pátio Central • CPPS Porto Alegre
+                  Sala Central • CPPS Porto Alegre
                 </span>
                 <h2 className="text-lg sm:text-xl font-bold text-stone-100 font-serif">
-                  Síntese Audiovisual das 17 Políticas Públicas de Saúde
+                  Síntese Audiovisual da CPPS e seus 3 Núcleos
                 </h2>
               </div>
               <button
@@ -3528,7 +3903,7 @@ export default function CPPSGaleriaPage() {
                 }}
                 className="bg-amber-500 hover:bg-amber-400 text-stone-950 px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-lg transition"
               >
-                <Sparkles className="w-4 h-4" /> Iniciar Passeio pelas 17 Salas →
+                <Sparkles className="w-4 h-4" /> Iniciar Passeio pelos Núcleos →
               </button>
             </div>
           </div>
@@ -3564,7 +3939,7 @@ export default function CPPSGaleriaPage() {
             <form onSubmit={handleAddPhotoSubmit} className="mt-4 space-y-3.5">
               <div>
                 <label className="block text-xs font-semibold text-stone-300 mb-1">
-                  1. Escolha a Política Pública
+                  1. Escolha o Núcleo e a Política Pública
                 </label>
                 <select
                   value={formPolicyIdx}
@@ -3573,7 +3948,7 @@ export default function CPPSGaleriaPage() {
                 >
                   {policies.map((pol, idx) => (
                     <option key={pol.id} value={idx}>
-                      {pol.number}. {pol.title}
+                      [{pol.nucleus}] {pol.number}. {pol.title}
                     </option>
                   ))}
                 </select>
