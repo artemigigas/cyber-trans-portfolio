@@ -19,7 +19,8 @@ import {
   Film,
   Users,
   FileText,
-  Layers
+  Layers,
+  Navigation
 } from 'lucide-react';
 
 type NucleusId = 'NEQ' | 'NPS' | 'NAPE';
@@ -189,7 +190,7 @@ const INITIAL_POLICIES: Policy[] = [
     directive:
       'Enfrentamento ao racismo institucional, cuidado integral às doenças prevalentes e valorização dos saberes de matriz africana.',
     summary:
-      'Fortalecimento da Política Nacional de Saúde Integral da População Negra com monitoramento do quesito raça/cor, qualificação da linha de cuidado da doença falciforme e articulação com territórios de matriz africana.',
+      'Fortalecimento da Política Municipal de Saúde Integral da População Negra com monitoramento do quesito raça/cor, qualificação da linha de cuidado da doença falciforme e articulação com territórios de matriz africana.',
     highlights: [
       'Qualificação do preenchimento do quesito raça/cor no e-SUS PEC',
       'Rodas de diálogo e educação permanente contra o racismo institucional',
@@ -393,7 +394,7 @@ const INITIAL_POLICIES: Policy[] = [
     highlights: [
       'Acolhimento garantido sem exigência de documentação migratória prévia',
       'Materiais informativos em espanhol, crioulo haitiano, francês e inglês',
-      'Criação Programa Municipal de Mediadores Interculturais em Saúde'
+      'Mutirões de vacinação e vinculação em parceria com organizações de migrantes'
     ],
     photos: [
       {
@@ -863,6 +864,24 @@ function wrapCanvasText(
     y += lineHeight;
   }
   return y;
+}
+
+function drawRoundedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
 }
 
 function createPolicyBannerTexture(policy: Policy): THREE.CanvasTexture {
@@ -1747,7 +1766,6 @@ function buildCityEnvironment(scene: THREE.Scene): {
 
 export default function CPPSGaleriaPage() {
   const [policies, setPolicies] = useState<Policy[]>(INITIAL_POLICIES);
-  // -1 = Visão Geral, -2 = Sala Central CPPS, -10/-11/-12 = Núcleos NEQ/NPS/NAPE, >=0 = Políticas
   const [activeIndex, setActiveIndex] = useState<number>(-1);
   const [isAutoTour, setIsAutoTour] = useState<boolean>(false);
   const [tourStep, setTourStep] = useState<number>(0);
@@ -1766,6 +1784,8 @@ export default function CPPSGaleriaPage() {
   const [videoModalOpen, setVideoModalOpen] = useState<boolean>(false);
   const [videoSrc, setVideoSrc] = useState<string>(DEFAULT_VIDEO_PATH);
   const [hasActiveVideo, setHasActiveVideo] = useState<boolean>(false);
+  const [screenSlideIndex, setScreenSlideIndex] = useState<number>(0);
+  const [isScreenPaused, setIsScreenPaused] = useState<boolean>(false);
 
   const [curatorModalOpen, setCuratorModalOpen] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string>('');
@@ -1790,6 +1810,39 @@ export default function CPPSGaleriaPage() {
   const modalCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const visitorsGroupRef = useRef<THREE.Group | null>(null);
   const videoElementRef = useRef<HTMLVideoElement | null>(null);
+
+  // Refs para sincronizar imagens e estado do telão dentro do loop WebGL
+  const policiesRef = useRef<Policy[]>(policies);
+  const slideImagesRef = useRef<(HTMLImageElement | null)[]>([]);
+  const screenControlRef = useRef({
+    manualSlide: null as number | null,
+    paused: false,
+    slideStartTime: 0,
+    currentSlide: 0
+  });
+
+  useEffect(() => {
+    policiesRef.current = policies;
+    policies.forEach((pol, idx) => {
+      const firstUrl = pol.photos[0]?.imageUrl;
+      if (!firstUrl) return;
+      const existing = slideImagesRef.current[idx];
+      if (existing && existing.src === firstUrl) return;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        slideImagesRef.current[idx] = img;
+      };
+      img.src = firstUrl;
+    });
+  }, [policies]);
+
+  useEffect(() => {
+    screenControlRef.current.paused = isScreenPaused;
+    if (!isScreenPaused) {
+      screenControlRef.current.slideStartTime = performance.now();
+    }
+  }, [isScreenPaused]);
 
   const sceneObjectsRef = useRef<SceneObjectsState>({
     scene: null,
@@ -1942,7 +1995,6 @@ export default function CPPSGaleriaPage() {
   useEffect(() => {
     if (!isAutoTour) return;
 
-    // Sequência: 0 = Visão Geral, 1 = Sala Central CPPS, 2..4 = Núcleos (NEQ, NPS, NAPE), 5.. = 16 políticas
     const totalSteps = policies.length + 5;
     const runStep = (stepVal: number) => {
       const norm = ((stepVal % totalSteps) + totalSteps) % totalSteps;
@@ -1975,6 +2027,15 @@ export default function CPPSGaleriaPage() {
       setIsAutoTour(true);
       showToast('🎬 Passeio guiado pela CPPS, 3 Núcleos e 16 políticas iniciado!');
     }
+  };
+
+  const jumpToScreenSlide = (nextSlide: number) => {
+    const totalSlides = policies.length + 1;
+    const normalized = ((nextSlide % totalSlides) + totalSlides) % totalSlides;
+    screenControlRef.current.manualSlide = normalized;
+    screenControlRef.current.currentSlide = normalized;
+    screenControlRef.current.slideStartTime = performance.now();
+    setScreenSlideIndex(normalized);
   };
 
   useEffect(() => {
@@ -2175,11 +2236,8 @@ export default function CPPSGaleriaPage() {
     centralFloorMesh.userData = { type: 'centralCPPS' };
     centralGroup.add(centralFloorMesh);
 
-    // Parede Norte com passagem para o NPS
     buildWallWithPortal(centralGroup, CENTRAL_W, 'horizontal', -CENTRAL_D / 2, WALL_HEIGHT, wallMaterial, true);
-    // Parede Oeste com passagem para o NEQ
     buildWallWithPortal(centralGroup, CENTRAL_D, 'vertical', -CENTRAL_W / 2, WALL_HEIGHT, wallMaterial, true);
-    // Mureta Leste (saída para o NAPE) e Sul
     buildWallWithPortal(centralGroup, CENTRAL_D, 'vertical', CENTRAL_W / 2, 0.75, wallMaterial, false);
     buildWallWithPortal(centralGroup, CENTRAL_W, 'horizontal', CENTRAL_D / 2, 0.75, wallMaterial, false);
 
@@ -2192,7 +2250,6 @@ export default function CPPSGaleriaPage() {
     cTrimW.position.set(-CENTRAL_W / 2, WALL_HEIGHT + 0.18, 0);
     centralGroup.add(cTrimW);
 
-    // Placa principal da Sala Central CPPS
     const cppsSignMesh = new THREE.Mesh(
       new THREE.BoxGeometry(7.2, 1.25, 0.2),
       new THREE.MeshBasicMaterial({
@@ -2212,7 +2269,7 @@ export default function CPPSGaleriaPage() {
     centralLight.position.set(0, 4.5, 0.5);
     centralGroup.add(centralLight);
 
-    // Telão Institucional posicionado no fundo direito da sala central CPPS
+    // Telão Institucional na sala central CPPS
     const screenPivot = new THREE.Group();
     screenPivot.position.set(3.55, 2.35, -4.45);
     screenPivot.rotation.y = -0.22;
@@ -2282,7 +2339,7 @@ export default function CPPSGaleriaPage() {
       const cfg = centralDeskLabels[idx];
       const desk = buildOfficeWorkstation(cfg.tag, cfg.color, cfg.accent, 50 + idx);
       desk.position.set(dx, 0.18, centralDeskZ);
-      desk.rotation.y = 0; // Voltadas para o fundo/telão com costas/perfil visível na isometria
+      desk.rotation.y = 0;
       centralGroup.add(desk);
     });
 
@@ -2366,7 +2423,6 @@ export default function CPPSGaleriaPage() {
         light: nucLight
       });
 
-      // Passarela conectando a Sala Central CPPS (0,0) ao Núcleo
       addBridge(new THREE.Vector3(0, 0, 0), nucCenter, nuc.accent, 2.8);
     });
 
@@ -2557,7 +2613,6 @@ export default function CPPSGaleriaPage() {
       scene.add(roomGroup);
       roomObjects.push({ policyIndex: index, policy, center: roomCenter, group: roomGroup, floorMesh, light: roomLight });
 
-      // Conecta cada sala de política diretamente ao seu Núcleo (NEQ, NPS ou NAPE)
       const parentNuc = nucleusObjects.find((n) => n.nucleus.id === policy.nucleus);
       if (parentNuc) {
         addBridge(parentNuc.center, roomCenter, policy.accent, 2.1);
@@ -2570,7 +2625,6 @@ export default function CPPSGaleriaPage() {
     const visitorAgents: VisitorAgent[] = [];
     const visitorHitMeshes: THREE.Object3D[] = [];
 
-    // 3 PESSOAS TRABALHANDO NOS COMPUTADORES DA SALA CENTRAL CPPS
     const centralWorkerRoles = [
       'Coordenação NEQ • Equidades',
       'Coordenação Geral • CPPS POA',
@@ -2583,7 +2637,7 @@ export default function CPPSGaleriaPage() {
       const worker = buildTechnicalPersonMesh(seed, nucRef.color, nucRef.accent, { seated: true });
       const chairWorldPos = new THREE.Vector3(dx - 0.05, 0.18, centralDeskZ + 0.44);
       worker.personGroup.position.copy(chairWorldPos);
-      worker.personGroup.rotation.y = Math.PI; // Sentado de frente para o monitor
+      worker.personGroup.rotation.y = Math.PI;
 
       worker.hitBox.userData = {
         type: 'visitor',
@@ -2615,7 +2669,6 @@ export default function CPPSGaleriaPage() {
       });
     });
 
-    // Trabalhadores nos 3 Núcleos
     nucleusObjects.forEach((nucObj, nIdx) => {
       const seed = 400 + nIdx * 9;
       const polRef = INITIAL_POLICIES.find((p) => p.nucleus === nucObj.nucleus.id) || INITIAL_POLICIES[0];
@@ -2662,7 +2715,6 @@ export default function CPPSGaleriaPage() {
       });
     });
 
-    // Trabalhadores e observadores nas 16 salas de políticas
     roomObjects.forEach((room, rIdx) => {
       const workerSeed = rIdx * 11 + 2;
       const worker = buildTechnicalPersonMesh(workerSeed, room.policy.color, room.policy.accent, {
@@ -2752,7 +2804,6 @@ export default function CPPSGaleriaPage() {
       }
     });
 
-    // Caminhantes circulando pelas passarelas entre CPPS -> Núcleos -> Políticas
     roomObjects.forEach((room, rIdx) => {
       if (rIdx % 2 !== 0) return;
       const parentNuc = nucleusObjects.find((n) => n.nucleus.id === room.policy.nucleus);
@@ -3037,90 +3088,326 @@ export default function CPPSGaleriaPage() {
     };
     window.addEventListener('resize', onResize);
 
-    const startTime = performance.now();
+    // ==================== RENDERIZADOR AUDIOVISUAL DO TELÃO ====================
+    screenControlRef.current.slideStartTime = performance.now();
+    let lastSyncedSlide = -1;
+
     function renderSummaryFrame(now: number) {
-      const elapsed = (now - startTime) / 1000;
-      const slideDuration = 3.2;
-      const totalSlides = INITIAL_POLICIES.length + 1;
-      const slideIndex = Math.floor(elapsed / slideDuration) % totalSlides;
-      const slideProgress = (elapsed % slideDuration) / slideDuration;
+      const currentPolicies = policiesRef.current;
+      const slideDuration = 4.2; // segundos por slide
+      const totalSlides = currentPolicies.length + 1;
+      const ctrl = screenControlRef.current;
+
+      let slideIndex = ctrl.currentSlide;
+      let slideProgress = 0;
+
+      if (ctrl.paused) {
+        slideProgress = 0.5;
+      } else {
+        const elapsedInSlide = (now - ctrl.slideStartTime) / 1000;
+        if (elapsedInSlide >= slideDuration) {
+          ctrl.currentSlide = (ctrl.currentSlide + 1) % totalSlides;
+          ctrl.slideStartTime = now;
+          slideIndex = ctrl.currentSlide;
+          slideProgress = 0;
+        } else {
+          slideIndex = ctrl.currentSlide;
+          slideProgress = Math.max(0, Math.min(1, elapsedInSlide / slideDuration));
+        }
+      }
+
+      if (slideIndex !== lastSyncedSlide) {
+        lastSyncedSlide = slideIndex;
+        setScreenSlideIndex(slideIndex);
+      }
+
+      // Curva suave de entrada (0..0.12) e saída (0.88..1.0)
+      const fadeIn = Math.min(1, slideProgress / 0.12);
+      const fadeOut = ctrl.paused ? 1 : Math.min(1, (1 - slideProgress) / 0.12);
+      const slideAlpha = Math.max(0.08, Math.min(fadeIn, fadeOut));
+      const slideUpOffset = (1 - fadeIn) * 18;
+
       const W = offscreenCanvas.width;
       const H = offscreenCanvas.height;
+      const tSec = now * 0.001;
+
+      // Fundo base escuro quente
+      offCtx.fillStyle = '#18120e';
+      offCtx.fillRect(0, 0, W, H);
+
+      offCtx.save();
+      offCtx.globalAlpha = slideAlpha;
 
       if (slideIndex === 0) {
+        // SLIDE 0: ORGANOGRAMA ANIMADO DA CPPS E SEUS 3 NÚCLEOS
         const grad = offCtx.createLinearGradient(0, 0, W, H);
-        grad.addColorStop(0, '#1f1712');
-        grad.addColorStop(1, '#3b2718');
+        grad.addColorStop(0, '#1e1610');
+        grad.addColorStop(1, '#312116');
         offCtx.fillStyle = grad;
         offCtx.fillRect(0, 0, W, H);
 
-        offCtx.fillStyle = '#d99b43';
-        offCtx.font = 'bold 20px sans-serif';
-        offCtx.fillText('COORDENAÇÃO DE POLÍTICAS PÚBLICAS DE SAÚDE • DAPS / SMS POA', 56, 90);
+        // Cabeçalho
+        offCtx.fillStyle = '#fbbf24';
+        offCtx.font = 'bold 17px sans-serif';
+        offCtx.fillText('SECRETARIA MUNICIPAL DE SAÚDE DE PORTO ALEGRE • DAPS', 48, 52 + slideUpOffset);
 
         offCtx.fillStyle = '#f7efe4';
-        offCtx.font = 'bold 44px Georgia, serif';
-        offCtx.fillText('CPPS — 3 Núcleos & 16 Políticas', 56, 165);
+        offCtx.font = 'bold 34px Georgia, serif';
+        offCtx.fillText('CPPS — Coordenação de Políticas Públicas de Saúde', 48, 94 + slideUpOffset);
 
-        offCtx.fillStyle = '#d6c5b3';
-        offCtx.font = '22px sans-serif';
-        offCtx.fillText('NEQ (Equidades) • NPS (Promoção de Saúde) • NAPE (Ações Programáticas)', 56, 225);
+        // Nó Central: CPPS
+        const cx = W / 2;
+        const cy = 158;
 
-        INITIAL_POLICIES.forEach((p, idx) => {
-          offCtx.fillStyle = p.color;
-          offCtx.fillRect(56 + idx * 52, 290, 42, 18);
+        // Linhas animadas conectando CPPS aos 3 Núcleos
+        const targets = [
+          { x: 185, y: 265, nuc: NUCLEI[0], count: '6 Políticas' },
+          { x: W / 2, y: 265, nuc: NUCLEI[1], count: '5 Políticas' },
+          { x: W - 185, y: 265, nuc: NUCLEI[2], count: '5 Políticas' }
+        ];
+
+        targets.forEach((t, idx) => {
+          offCtx.save();
+          offCtx.strokeStyle = t.nuc.accent;
+          offCtx.lineWidth = 3;
+          offCtx.setLineDash([8, 6]);
+          offCtx.lineDashOffset = -tSec * 28;
+          offCtx.beginPath();
+          offCtx.moveTo(cx, cy + 24);
+          offCtx.bezierCurveTo(cx, cy + 68, t.x, t.y - 54, t.x, t.y - 28);
+          offCtx.stroke();
+          offCtx.restore();
+
+          // Cartão do Núcleo
+          const cardW = 256;
+          const cardH = 148;
+          const cardX = t.x - cardW / 2;
+          const cardY = t.y - 24;
+
+          offCtx.fillStyle = 'rgba(20, 15, 12, 0.85)';
+          drawRoundedRectPath(offCtx, cardX, cardY, cardW, cardH, 16);
+          offCtx.fill();
+
+          offCtx.strokeStyle = t.nuc.color;
+          offCtx.lineWidth = 3;
+          offCtx.stroke();
+
+          // Faixa superior do núcleo
+          offCtx.fillStyle = t.nuc.color;
+          drawRoundedRectPath(offCtx, cardX + 12, cardY + 12, 74, 28, 8);
+          offCtx.fill();
+
+          offCtx.fillStyle = '#18110c';
+          offCtx.font = 'bold 15px sans-serif';
+          offCtx.fillText(t.nuc.acronym, cardX + 30, cardY + 31);
+
+          offCtx.fillStyle = t.nuc.accent;
+          offCtx.font = 'bold 13px sans-serif';
+          offCtx.fillText(t.count, cardX + 165, cardY + 31);
+
+          offCtx.fillStyle = '#f7efe4';
+          offCtx.font = 'bold 17px Georgia, serif';
+          wrapCanvasText(offCtx, t.nuc.name, cardX + 14, cardY + 64, cardW - 28, 22, 2);
+
+          // Barras pulsantes representando as políticas do núcleo
+          const nucPolicies = currentPolicies.filter((p) => p.nucleus === t.nuc.id);
+          const activePulseIdx = Math.floor(tSec * 2.5 + idx) % Math.max(1, nucPolicies.length);
+          nucPolicies.forEach((np, pIdx) => {
+            const bw = (cardW - 28 - (nucPolicies.length - 1) * 6) / nucPolicies.length;
+            const bx = cardX + 14 + pIdx * (bw + 6);
+            offCtx.fillStyle = pIdx === activePulseIdx ? '#ffffff' : np.color;
+            offCtx.fillRect(bx, cardY + 118, bw, 12);
+          });
         });
 
-        offCtx.fillStyle = '#76c7c0';
-        offCtx.font = 'bold 18px sans-serif';
-        offCtx.fillText('▶ Clique neste telão para ampliar ou carregar vídeo institucional (.mp4)', 56, 395);
+        // Badge central CPPS
+        offCtx.fillStyle = '#d99b43';
+        drawRoundedRectPath(offCtx, cx - 120, cy - 22, 240, 48, 24);
+        offCtx.fill();
+        offCtx.fillStyle = '#18110c';
+        offCtx.font = 'bold 20px Georgia, serif';
+        offCtx.textAlign = 'center';
+        offCtx.fillText('SALA CENTRAL CPPS', cx, cy + 8);
+        offCtx.textAlign = 'left';
+
+        offCtx.fillStyle = '#d6c5b3';
+        offCtx.font = '15px sans-serif';
+        offCtx.fillText(
+          '▶ Clique no telão para controles de navegação, vídeo (.mp4) ou ir direto às salas',
+          48,
+          456
+        );
       } else {
-        const p = INITIAL_POLICIES[slideIndex - 1];
+        // SLIDES 1..16: POLÍTICA COM FOTO KEN BURNS À DIREITA E TEXTO À ESQUERDA
+        const polIdx = slideIndex - 1;
+        const p = currentPolicies[polIdx] || currentPolicies[0];
+        const nucObj = NUCLEI.find((n) => n.id === p.nucleus);
+
+        // Fundo degradê da política
         const grad = offCtx.createLinearGradient(0, 0, W, H);
-        grad.addColorStop(0, '#1d1612');
+        grad.addColorStop(0, '#1a130f');
+        grad.addColorStop(0.65, '#261b14');
         grad.addColorStop(1, p.color);
         offCtx.fillStyle = grad;
         offCtx.fillRect(0, 0, W, H);
 
-        offCtx.fillStyle = 'rgba(20, 15, 12, 0.78)';
-        offCtx.fillRect(42, 42, W - 84, H - 84);
+        // Painel direito: Fotografia real com efeito Ken Burns (zoom + pan contínuo)
+        const photoBoxX = 535;
+        const photoBoxY = 38;
+        const photoBoxW = 385;
+        const photoBoxH = 408;
 
-        offCtx.fillStyle = p.color;
-        offCtx.fillRect(42, 42, 14, H - 84);
+        offCtx.save();
+        drawRoundedRectPath(offCtx, photoBoxX, photoBoxY, photoBoxW, photoBoxH, 20);
+        offCtx.clip();
+
+        const loadedImg = slideImagesRef.current[polIdx];
+        if (loadedImg && loadedImg.complete && loadedImg.naturalWidth > 0) {
+          const zoomScale = 1.04 + slideProgress * 0.12; // Zoom suave de 1.04x até 1.16x
+          const panX = -slideProgress * 16;
+          const imgRatio = loadedImg.naturalWidth / loadedImg.naturalHeight;
+          const boxRatio = photoBoxW / photoBoxH;
+
+          let drawW = photoBoxW * zoomScale;
+          let drawH = photoBoxH * zoomScale;
+          if (imgRatio > boxRatio) {
+            drawW = drawH * imgRatio;
+          } else {
+            drawH = drawW / imgRatio;
+          }
+
+          const drawX = photoBoxX + (photoBoxW - drawW) / 2 + panX;
+          const drawY = photoBoxY + (photoBoxH - drawH) / 2;
+          offCtx.drawImage(loadedImg, drawX, drawY, drawW, drawH);
+        } else {
+          // Visual artístico caso a foto ainda esteja carregando
+          const artGrad = offCtx.createLinearGradient(
+            photoBoxX,
+            photoBoxY,
+            photoBoxX + photoBoxW,
+            photoBoxY + photoBoxH
+          );
+          artGrad.addColorStop(0, p.color);
+          artGrad.addColorStop(1, '#1c1510');
+          offCtx.fillStyle = artGrad;
+          offCtx.fillRect(photoBoxX, photoBoxY, photoBoxW, photoBoxH);
+
+          offCtx.strokeStyle = p.accent;
+          offCtx.lineWidth = 3;
+          offCtx.beginPath();
+          offCtx.arc(
+            photoBoxX + photoBoxW / 2,
+            photoBoxY + photoBoxH / 2 - 20,
+            72 + slideProgress * 18,
+            0,
+            Math.PI * 2
+          );
+          offCtx.stroke();
+        }
+
+        // Legenda inferior sobre a fotografia
+        const capGrad = offCtx.createLinearGradient(
+          0,
+          photoBoxY + photoBoxH - 110,
+          0,
+          photoBoxY + photoBoxH
+        );
+        capGrad.addColorStop(0, 'rgba(15, 11, 8, 0)');
+        capGrad.addColorStop(1, 'rgba(15, 11, 8, 0.92)');
+        offCtx.fillStyle = capGrad;
+        offCtx.fillRect(photoBoxX, photoBoxY + photoBoxH - 110, photoBoxW, 110);
 
         offCtx.fillStyle = p.accent;
-        offCtx.font = 'bold 22px sans-serif';
-        offCtx.fillText(`NÚCLEO ${p.nucleus} • POLÍTICA ${p.number} DE 16`, 84, 105);
+        offCtx.font = 'bold 12px sans-serif';
+        offCtx.fillText('REGISTRO DE ATUAÇÃO NO TERRITÓRIO', photoBoxX + 18, photoBoxY + photoBoxH - 52);
 
         offCtx.fillStyle = '#f7efe4';
-        offCtx.font = 'bold 38px Georgia, serif';
-        offCtx.fillText(p.title, 84, 172);
+        offCtx.font = 'bold 16px Georgia, serif';
+        wrapCanvasText(
+          offCtx,
+          p.photos[0]?.title || p.shortTitle,
+          photoBoxX + 18,
+          photoBoxY + photoBoxH - 28,
+          photoBoxW - 36,
+          20,
+          2
+        );
+        offCtx.restore();
 
-        offCtx.fillStyle = '#e5d8c8';
-        offCtx.font = '22px sans-serif';
-        const words = p.directive.split(' ');
-        let line = '';
-        let ly = 235;
-        words.forEach((w) => {
-          const test = line + w + ' ';
-          if (offCtx.measureText(test).width > W - 180) {
-            offCtx.fillText(line, 84, ly);
-            line = w + ' ';
-            ly += 34;
-          } else {
-            line = test;
-          }
-        });
-        offCtx.fillText(line, 84, ly);
+        // Borda luminosa da foto
+        offCtx.strokeStyle = p.accent;
+        offCtx.lineWidth = 2.5;
+        drawRoundedRectPath(offCtx, photoBoxX, photoBoxY, photoBoxW, photoBoxH, 20);
+        offCtx.stroke();
+
+        // Painel esquerdo: Informações da Política
+        offCtx.fillStyle = p.color;
+        drawRoundedRectPath(offCtx, 42, 42 + slideUpOffset, 220, 32, 10);
+        offCtx.fill();
+
+        offCtx.fillStyle = '#18110c';
+        offCtx.font = 'bold 14px sans-serif';
+        offCtx.fillText(
+          `${p.nucleus} • POLÍTICA ${p.number} DE ${currentPolicies.length}`,
+          56,
+          63 + slideUpOffset
+        );
 
         offCtx.fillStyle = p.accent;
-        offCtx.font = 'bold 19px sans-serif';
-        offCtx.fillText('Secretaria Municipal de Saúde • Porto Alegre/RS', 84, 385);
+        offCtx.font = 'bold 14px sans-serif';
+        offCtx.fillText(nucObj?.name.toUpperCase() || '', 44, 98 + slideUpOffset);
+
+        offCtx.fillStyle = '#f7efe4';
+        offCtx.font = 'bold 34px Georgia, serif';
+        const afterTitleY = wrapCanvasText(
+          offCtx,
+          p.title,
+          42,
+          140 + slideUpOffset,
+          468,
+          40,
+          2
+        );
+
+        offCtx.fillStyle = '#e5d8c8';
+        offCtx.font = '19px sans-serif';
+        const afterDirY = wrapCanvasText(
+          offCtx,
+          p.directive,
+          42,
+          afterTitleY + 16,
+          468,
+          27,
+          4
+        );
+
+        // Destaque principal em chip na base esquerda
+        if (p.highlights[0]) {
+          const chipY = Math.max(afterDirY + 18, 336);
+          offCtx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+          drawRoundedRectPath(offCtx, 42, chipY, 468, 66, 12);
+          offCtx.fill();
+
+          offCtx.fillStyle = p.accent;
+          offCtx.fillRect(42, chipY, 6, 66);
+
+          offCtx.fillStyle = '#f5ede0';
+          offCtx.font = '600 15px sans-serif';
+          wrapCanvasText(offCtx, `• ${p.highlights[0]}`, 60, chipY + 26, 436, 21, 2);
+        }
+
+        offCtx.fillStyle = p.accent;
+        offCtx.font = 'bold 14px sans-serif';
+        offCtx.fillText('CPPS / DAPS • Secretaria Municipal de Saúde de Porto Alegre', 44, 444);
       }
 
-      offCtx.fillStyle = 'rgba(255,255,255,0.18)';
+      offCtx.restore();
+
+      // Barra de progresso inferior contínua
+      offCtx.fillStyle = 'rgba(255,255,255,0.14)';
       offCtx.fillRect(0, H - 10, W, 10);
-      offCtx.fillStyle = '#d99b43';
+      offCtx.fillStyle =
+        slideIndex === 0 ? '#fbbf24' : currentPolicies[slideIndex - 1]?.accent || '#fbbf24';
       offCtx.fillRect(0, H - 10, W * slideProgress, 10);
 
       summaryScreenTexture.needsUpdate = true;
@@ -3315,6 +3602,9 @@ export default function CPPSGaleriaPage() {
   const bannerPolicy =
     selectedBannerPolicyIndex !== null ? policies[selectedBannerPolicyIndex] : null;
 
+  const currentScreenPolicy =
+    screenSlideIndex > 0 ? policies[screenSlideIndex - 1] || null : null;
+
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-[#1c1713] text-[#f7efe4] select-none font-sans">
       <div ref={mountRef} className="fixed inset-0 w-full h-full z-0 cursor-grab active:cursor-grabbing" />
@@ -3453,7 +3743,6 @@ export default function CPPSGaleriaPage() {
         </div>
 
         <div className="flex-1 overflow-y-auto p-2.5 space-y-3">
-          {/* Atalho Sala Central CPPS */}
           <button
             onClick={() => focusCentralCPPS(false)}
             className={`w-full text-left px-3 py-2.5 rounded-xl flex items-center justify-between border transition ${
@@ -3470,7 +3759,6 @@ export default function CPPSGaleriaPage() {
             </div>
           </button>
 
-          {/* Agrupamento pelos 3 Núcleos */}
           {groupedPolicies.map(({ nucleus, nucleusIndex, items }) => {
             if (items.length === 0 && searchQuery.trim() !== '') return null;
             const isNucActive = activeIndex === -10 - nucleusIndex;
@@ -3830,6 +4118,7 @@ export default function CPPSGaleriaPage() {
         </div>
       )}
 
+      {/* Modal do Telão Audiovisual com Controles e Atalho para Sala */}
       {videoModalOpen && (
         <div
           onClick={() => setVideoModalOpen(false)}
@@ -3856,14 +4145,69 @@ export default function CPPSGaleriaPage() {
               </button>
             </div>
 
-            <div className="p-5 bg-stone-950/80 flex flex-col items-center justify-center">
+            <div className="p-5 bg-stone-950/80 flex flex-col items-center justify-center gap-3">
               {!hasActiveVideo ? (
-                <canvas
-                  ref={modalCanvasRef}
-                  width={960}
-                  height={500}
-                  className="w-full max-h-[54vh] rounded-2xl border border-amber-300/20 shadow-2xl object-contain bg-stone-900"
-                />
+                <>
+                  <canvas
+                    ref={modalCanvasRef}
+                    width={960}
+                    height={500}
+                    className="w-full max-h-[52vh] rounded-2xl border border-amber-300/20 shadow-2xl object-contain bg-stone-900"
+                  />
+
+                  {/* Barra de controle interativa do painel */}
+                  <div className="w-full flex flex-wrap items-center justify-between gap-2 bg-stone-900/90 border border-stone-200/10 rounded-2xl px-4 py-2.5">
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => jumpToScreenSlide(screenSlideIndex - 1)}
+                        className="p-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 transition"
+                        title="Slide anterior"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => setIsScreenPaused((v) => !v)}
+                        className="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs font-semibold text-amber-200 flex items-center gap-1.5 transition"
+                      >
+                        {isScreenPaused ? (
+                          <>
+                            <Play className="w-3.5 h-3.5" /> Retomar
+                          </>
+                        ) : (
+                          <>
+                            <Pause className="w-3.5 h-3.5" /> Pausar
+                          </>
+                        )}
+                      </button>
+                      <button
+                        onClick={() => jumpToScreenSlide(screenSlideIndex + 1)}
+                        className="p-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 transition"
+                        title="Próximo slide"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                      <span className="text-xs text-stone-400 ml-1">
+                        {screenSlideIndex === 0
+                          ? 'Organograma Geral (CPPS)'
+                          : `${currentScreenPolicy?.nucleus} • ${screenSlideIndex} de ${policies.length}`}
+                      </span>
+                    </div>
+
+                    {currentScreenPolicy && (
+                      <button
+                        onClick={() => {
+                          const targetIdx = screenSlideIndex - 1;
+                          setVideoModalOpen(false);
+                          focusRoom(targetIdx, false);
+                        }}
+                        className="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold flex items-center gap-1.5 transition"
+                      >
+                        <Navigation className="w-3.5 h-3.5" />
+                        Ir para sala: {currentScreenPolicy.shortTitle}
+                      </button>
+                    )}
+                  </div>
+                </>
               ) : (
                 <video
                   src={videoSrc}
