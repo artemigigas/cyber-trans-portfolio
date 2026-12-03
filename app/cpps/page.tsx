@@ -193,8 +193,8 @@ const INITIAL_POLICIES: Policy[] = [
       'Fortalecimento da Política Municipal de Saúde Integral da População Negra com monitoramento do quesito raça/cor, qualificação da linha de cuidado da doença falciforme e articulação com territórios de matriz africana.',
     highlights: [
       'Qualificação do preenchimento do quesito raça/cor no e-SUS PEC',
-      'Rodas de diálogo e educação permanente contra o racismo institucional',
-      'Articulação intersetorial com lideranças e casas de matriz africana'
+      'Manutenção do GT anti-racista e criação do GT dos Promotores de Saúde da População negra na sede SMS',
+      'Mais de 1000 Promotores de Saúde da População Negra formados'
     ],
     photos: [
       {
@@ -234,7 +234,7 @@ const INITIAL_POLICIES: Policy[] = [
     highlights: [
       'Busca ativa e cuidado integral in loco pelas equipes de Consultório na Rua',
       'Ações de redução de danos, saúde bucal e rastreamento de tuberculose',
-      'Integração com a rede de Assistência Social (FASC) e direitos humanos'
+      'CnR com foco em saúde mental e ampliação do numero de equipes'
     ],
     photos: [
       {
@@ -388,20 +388,20 @@ const INITIAL_POLICIES: Policy[] = [
     pattern: 'cartography',
     gridSlot: [-16, -14],
     directive:
-      'Garantia de acesso universal ao SUS independente de situação documental, com mediação cultural e linguística.',
+      'Garantia de acesso universal ao SUS independente de situação documental, com mediação cultural e linguística. A equipe atual conta com 5 mediadores',
     summary:
       'Garantia do princípio da universalidade do SUS para populações migrantes e refugiadas, com produção de materiais multilíngues, sensibilização das recepções e mutirões territoriais de saúde.',
     highlights: [
       'Acolhimento garantido sem exigência de documentação migratória prévia',
-      'Materiais informativos em espanhol, crioulo haitiano, francês e inglês',
-      'Mutirões de vacinação e vinculação em parceria com organizações de migrantes'
+      'Materiais informativos em espanhol, crioulo haitiano e francês.',
+      'Transformação do Projeto Mediadores interculturais em Progama Municipal'
     ],
     photos: [
       {
         title: 'Cartilhas Multilíngues e Acolhimento Sem Fronteiras',
         date: 'Porto Alegre • RS',
         description:
-          'Materiais em espanhol, crioulo haitiano, francês e inglês facilitando o acesso às Unidades de Saúde.',
+          'Materiais em espanhol, crioulo haitiano e francês facilitando o acesso às Unidades de Saúde.',
         credits: 'Acervo CPPS / SMS POA',
         motif: 'river',
         imageUrl: '/cpps/fotos/imigrante/saude-imigrantes-1.jpg'
@@ -430,23 +430,23 @@ const INITIAL_POLICIES: Policy[] = [
     pattern: 'ankara',
     gridSlot: [-21, -28],
     directive:
-      'Fitoterapia, plantas medicinais, auriculoterapia, meditação e hortos comunitários ampliando os recursos terapêuticos do SUS.',
+      'Fitoterapia, plantas medicinais, auriculoterapia, acupuntura, danças circulares, ayurveda, meditação e hortos comunitários ampliando os recursos terapêuticos do SUS.',
     summary:
       'Expansão das Práticas Integrativas e Complementares e do uso racional de plantas medicinais no SUS Porto Alegre, qualificando profissionais em auriculoterapia e fitoterapia e fomentando hortos comunitários.',
     highlights: [
-      'Implantação de hortos medicinais e educação popular em fitoterapia',
+      'Capacitação em Dança Circular para ACS e CAPS da SMS Poa',
       'Oferta de auriculoterapia, acupuntura e práticas mente-corpo nas US',
       'Cuidado integrativo voltado tanto aos usuários quanto aos trabalhadores do SUS'
     ],
     photos: [
       {
-        title: 'Formação em auricoloterapia',
+        title: 'Evento saúde na praça',
         date: 'Porto Alegre • RS',
         description:
           'Formação em auriculoterapia e educação popular em saúde.',
         credits: 'Acervo CPPS / SMS POA',
         motif: 'sunburst',
-        imageUrl: '/cpps/fotos/pics/pics-1.jpg'
+        imageUrl: '/cpps/fotos/pics/pics-2.jpg'
       },
       {
         title: 'Auriculoterapia e Cuidado Integral',
@@ -455,7 +455,7 @@ const INITIAL_POLICIES: Policy[] = [
           'Oferta de práticas integrativas para usuários e trabalhadores da Atenção Primária.',
         credits: 'Rede PICS POA',
         motif: 'circles',
-        imageUrl: '/cpps/fotos/pics/pics-2.jpg'
+        imageUrl: '/cpps/fotos/pics/pics-1.jpg'
       }
     ]
   },
@@ -472,11 +472,11 @@ const INITIAL_POLICIES: Policy[] = [
     directive:
       'Prevenção e controle das Doenças e Agravos Não Transmissíveis, estímulo à atividade física e ambientes saudáveis.',
     summary:
-      'Qualificação das linhas de cuidado de hipertensão e diabetes na Atenção Primária aliada à expansão das práticas corporais, grupos de caminhada e Academias da Saúde nos territórios.',
+      ' Criação do comitê de prevenção de violências, obesidade, fibromialgia e doenças raras, Programa Acesso Mais Seguro: 27 oficinas/revisitas de Plano de Contingência  realizadas pelos grupos de suporte - 25 planos validados -  Curso online de comportamentos mais seguros: 140 participantes concluíram',
     highlights: [
-      'Projeto Grupos Reflexivos de Homens para Prevenção à Violência contra Mulheres e Meninas: projeto piloto desenvolvido junto com a área Técnica da Saúde do Homem',
+      'Grupos Reflexivos de Homens para Prevenção à Violência contra Mulheres e Meninas: projeto piloto desenvolvido junto com a área Técnica da Saúde do Homem',
       'Grupos de atividade física e práticas corporais nas Unidades e Academias da Saúde',
-      'Ações intersetoriais de promoção de ambientes urbanos ativos e saudáveis'
+      'Atualização do Plano de Enfrentamento às Violências 2026/2030'
     ],
     photos: [
       {
@@ -516,7 +516,7 @@ const INITIAL_POLICIES: Policy[] = [
     highlights: [
       'Formação de trabalhadores em Libras e acessibilidade comunicacional',
       'Fluxos integrados entre Atenção Primária e Centros Especializados em Reabilitação',
-      'Acompanhamento domiciliar e dispensação de órteses, próteses e meios auxiliares'
+      'Acompanhmento de judicialização da assistência a pcd'
     ],
     photos: [
       {
@@ -552,7 +552,7 @@ const INITIAL_POLICIES: Policy[] = [
     directive:
       'Promoção da alimentação adequada e saudável, apoio ao aleitamento materno e vigilância nutricional.',
     summary:
-      'Implementação da Política Nacional de Alimentação e Nutrição com foco na vigilância alimentar e nutricional (SISVAN), promoção do Guia Alimentar para a População Brasileira e apoio ao aleitamento.',
+      'Apesar da manutenção da prevalência de sobrepeso e obesidade, observou-se avanço no monitoramento nutricional, com aumento dos registros de peso e altura e dos marcadores de consumo alimentar no e-SUS. Em relação ao aleitamento materno exclusivo aos 6 meses, houve manutenção da prevalência. Destaca-se, ainda, a redução da fila de espera para encaminhamento à Nutrição de adultos, contribuindo para ampliar e qualificar o acesso à atenção nutricional na rede.',
     highlights: [
       'Vigilância alimentar e nutricional em todos os ciclos de vida na APS',
       'Oficinas culinárias e valorização de alimentos in natura e regionais',
@@ -560,7 +560,7 @@ const INITIAL_POLICIES: Policy[] = [
     ],
     photos: [
       {
-        title: 'Oficinas Culinárias e Aproveitamento Integral',
+        title: 'Introdução Alimentar Saudável',
         date: 'Porto Alegre • RS',
         description:
           'Educação alimentar e nutricional valorizando alimentos in natura e regionais.',
@@ -638,7 +638,7 @@ const INITIAL_POLICIES: Policy[] = [
     highlights: [
       'Implementação do Guia do Pré-Natal do Parceiro nas Unidades de Saúde',
       'Ações territoriais voltadas a trabalhadores urbanos e prevenção de agravos',
-      'Promoção da paternidade ativa e redução de causas externas'
+      'Promoção da paternidade ativa e redução de mortes por causas externas'
     ],
     photos: [
       {
@@ -674,7 +674,7 @@ const INITIAL_POLICIES: Policy[] = [
     directive:
       'Atenção integral em todas as fases da vida, planejamento reprodutivo, pré-natal qualificado e prevenção do câncer.',
     summary:
-      'Fortalecimento da linha de cuidado materno-infantil e dos direitos sexuais e reprodutivos, ampliando o acesso ao pré-natal de risco habitual, inserção de DIU na APS e rastreamento oncológico.',
+      'Fortalecimento da linha de cuidado materno-infantil e dos direitos sexuais e reprodutivos, ampliando o acesso ao pré-natal de risco habitual e rastreamento oncológico.',
     highlights: [
       'Implantação e monitoramento do acesso ao Implante contraceptivo na APS',
       'Estabelecimento de fluxos e orientações para atendimentos de mulheres em situação de violência',
@@ -802,19 +802,19 @@ const INITIAL_POLICIES: Policy[] = [
     ],
     photos: [
       {
-        title: 'Grupos de Convivência e Memória Ativa',
+        title: 'Rede de Atenção Psicossocial NORTE - fortalecendo fluxo de Atenção à Pessoa Idosa',
         date: 'Porto Alegre • RS',
         description:
-          'Atividades de estímulo cognitivo, prevenção de quedas e fortalecimento de vínculos comunitários.',
+          'Ação de alinhamento e integração entre os serviços da RAPS Norte para otimizar o acesso, o acolhimento e a linha de cuidado em saúde mental voltada à pessoa idosa.',
         credits: 'Acervo CPPS / SMS POA',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/idoso/pessoa-idosa-1.jpg'
       },
       {
-        title: 'Cuidado Integral nas Instituições de Longa Permanência',
+        title: 'Mutirão de entrega de Oculos',
         date: 'Porto Alegre • RS',
         description:
-          'Acompanhamento matricial das equipes de Atenção Primária junto às ILPIs.',
+          'Ação social de saúde visual com entrega gratuita de óculos de grau para pacientes já cadastrados, garantindo mais autonomia, conforto e qualidade de vida à população.',
         credits: 'Equipe CPPS POA',
         motif: 'circles',
         imageUrl: '/cpps/fotos/idoso/pessoa-idosa-2.jpg'
