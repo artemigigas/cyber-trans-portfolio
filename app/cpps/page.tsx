@@ -261,7 +261,7 @@ const INITIAL_POLICIES: Policy[] = [
     id: 'saude-indigena',
     nucleus: 'NEQ',
     number: '03',
-    title: 'Saúde da População Indígena',
+    title: 'Saúde dos Povos Indígenas',
     shortTitle: 'Saúde Indígena',
     color: '#b45309',
     accent: '#f59e0b',
@@ -430,7 +430,7 @@ const INITIAL_POLICIES: Policy[] = [
     pattern: 'ankara',
     gridSlot: [-21, -28],
     directive:
-      'Fitoterapia, plantas medicinais, auriculoterapia, acupuntura, danças circulares, ayurveda, meditação e hortos comunitários ampliando os recursos terapêuticos do SUS.',
+      'Agulhamento Seco, plantas medicinais, auriculoterapia, acupuntura, danças circulares, ayurveda, meditação e hortos comunitários ampliando os recursos terapêuticos do SUS.',
     summary:
       'Expansão das Práticas Integrativas e Complementares e do uso racional de plantas medicinais no SUS Porto Alegre, qualificando profissionais em auriculoterapia e fitoterapia e fomentando hortos comunitários.',
     highlights: [
@@ -515,24 +515,24 @@ const INITIAL_POLICIES: Policy[] = [
       'Articulação da Rede de Cuidados à Pessoa com Deficiência em Porto Alegre, promovendo acessibilidade nas Unidades de Saúde, qualificação em Libras e integração com serviços de reabilitação.',
     highlights: [
       'Formação de trabalhadores em Libras e acessibilidade comunicacional',
-      'Fluxos integrados entre Atenção Primária e Centros Especializados em Reabilitação',
+      'Plano Municipal De Cuidados à Saúde Das Pessoas Com Deficiência 2026-2029',
       'Acompanhmento de judicialização da assistência a pcd'
     ],
     photos: [
       {
-        title: 'Acolhimento Acessível e Comunicação Inclusiva',
+        title: 'Plano Municipal De Cuidados à Saúde Das Pessoas Com Deficiência 2026-2029',
         date: 'Porto Alegre • RS',
         description:
-          'Capacitação de equipes em Libras e fluxos prioritários na Atenção Primária.',
+          'Entrega do Plano Municipal ',
         credits: 'Acervo CPPS / SMS POA',
         motif: 'prism',
         imageUrl: '/cpps/fotos/pcd/saude-pcd-1.jpg'
       },
       {
-        title: 'Cuidado Domiciliar e Tecnologia Assistiva',
+        title: 'Visível ao Cuidado',
         date: 'Porto Alegre • RS',
         description:
-          'Articulação entre Unidades de Saúde e serviços especializados de reabilitação.',
+          'Capacitação sobre Deficiências ocultas e entrega do colar girasso',
         credits: 'Equipe CPPS POA',
         motif: 'circles',
         imageUrl: '/cpps/fotos/pcd/saude-pcd-2.jpg'
@@ -590,29 +590,29 @@ const INITIAL_POLICIES: Policy[] = [
     pattern: 'grid',
     gridSlot: [21, -28],
     directive:
-      'Integração permanente entre Unidades de Saúde e escolas públicas para prevenção, promoção da saúde e cultura de paz.',
+      'Foco na discussões de ações para prevenção do racismo e feminicídio. Aumento no número de atividades realizadas.',
     summary:
-      'Articulação intersetorial entre Saúde e Educação nos territórios, desenvolvendo ações de verificação vacinal, saúde bucal, saúde ocular, prevenção às violências e protagonismo estudantil.',
+      '',
     highlights: [
-      'Ações pactuadas entre equipes de Atenção Primária e escolas pactuadas no PSE',
-      'Atualização vacinal, saúde bucal, avaliação antropométrica e saúde ocular',
-      'Rodas de conversa sobre prevenção às violências, saúde mental e cidadania'
+      'Aumento de 75% no número de ações realizadas de 2021 até o presente momento',
+      '',
+      ''
     ],
     photos: [
       {
-        title: 'Integração Saúde e Educação nos Territórios',
+        title: 'Aumento no número de ações e elaboração de materiais',
         date: 'Porto Alegre • RS',
         description:
-          'Oficinas educativas e promoção da saúde conduzidas pelas equipes de APS nas escolas.',
+          'Aumento de 75% no numero absoluto de ações realizadas de 2021 até o momento',
         credits: 'PSE / CPPS Porto Alegre',
         motif: 'prism',
         imageUrl: '/cpps/fotos/pse/pse-1.jpg'
       },
       {
-        title: 'Prevenção e Protagonismo Estudantil',
+        title: 'Ação de Saúde Bucal',
         date: 'Porto Alegre • RS',
         description:
-          'Atividades lúdicas de cuidado coletivo, vacinação e cultura de paz no ambiente escolar.',
+          'Atividades relacionada a saúde bucal nas escolas',
         credits: 'Acervo CPPS POA',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/pse/pse-2.jpg'
@@ -672,7 +672,7 @@ const INITIAL_POLICIES: Policy[] = [
     pattern: 'ankara',
     gridSlot: [30, -5.5],
     directive:
-      'Atenção integral em todas as fases da vida, planejamento reprodutivo, pré-natal qualificado e prevenção do câncer.',
+      'Dentre as diversas ações da AT Saúde da Mulher, ao longo de 2026 destacam-se:\n Atualização do protocolo de PN Risco Habitual\n Qualificação das ações de  saúde sexual e reprodutiva  na APS\n Implementação e monitoramento do acesso ao Implante contraceptivo na APS\nQualificação para detecção precoce e rastreamento do Ca de mama\nImplementação do SISCAN na rede prestadores de serviços (mamografia)\nArticulação da rede (primária secundária e terciária) para qualificação da assistência obstétrica no município\nEstabelecimento de fluxos e orientações para atendimentos de mulheres em situação de violência',
     summary:
       'Fortalecimento da linha de cuidado materno-infantil e dos direitos sexuais e reprodutivos, ampliando o acesso ao pré-natal de risco habitual e rastreamento oncológico.',
     highlights: [
@@ -712,9 +712,9 @@ const INITIAL_POLICIES: Policy[] = [
     pattern: 'prism',
     gridSlot: [30, 5.5],
     directive:
-      'Cuidado integral desde o nascimento até a juventude: puericultura, cobertura vacinal, escuta sigilosa e protagonismo juvenil.',
+      'Cuidado integral desde o nascimento até a juventude: puericultura, cobertura vacinal.',
     summary:
-      'Acompanhamento longitudinal do crescimento e desenvolvimento infantil aliado ao acolhimento qualificado de adolescentes e jovens nas Unidades de Saúde, garantindo escuta sigilosa e proteção integral.',
+      'Criança:\nCom foco na redução da mortalidade infantil — atingindo atualmente o indicador de 7,7/1.000 nascidos vivos (abaixo da meta de <8,5 estabelecida no PMS) —, desenvolvemos três frentes principais: a aquisição via emenda parlamentar de 1.500 caixas-berço para o sono seguro de recém-nascidos de famílias vulneráveis (com 395 unidades já entregues às Unidades de Saúde desde janeiro de 2026); a capacitação de 283 médicos e enfermeiros da Atenção Primária à Saúde (APS) em Puericultura, distribuídos em 6 turmas pelas 4 coordenadorias; e o fortalecimento do monitoramento pós-alta de egressos neonatais na APS, que acompanhou 567 bebês vulneráveis (sobretudo prematuros e de baixo peso) entre 2025 e 2026, tendo sua estratégia apresentada em pôster no Congresso Internacional do Método Canguru.\n\n Adolescente:\nPara fortalecer o cuidado integral, realizamos um diagnóstico junto aos CREAS a fim de mapear o atendimento a adolescentes em medida socioeducativa em meio aberto, o que embasou a implantação de novos instrumentos de trabalho voltados à qualificação do acolhimento, da escuta e das atividades desenvolvidas, além de participarmos ativamente da elaboração do Plano Decenal da Socioeducação para articular as ações de saúde às demais políticas públicas.',
     highlights: [
       'Puericultura multiprofissional, vigilância do desenvolvimento e busca ativa vacinal',
       'Acolhimento jovem com garantia de sigilo, autonomia e saúde sexual integral',
@@ -722,22 +722,22 @@ const INITIAL_POLICIES: Policy[] = [
     ],
     photos: [
       {
-        title: 'Puericultura e Desenvolvimento Integral',
+        title: 'Entrega das Caixas Berço',
         date: 'Porto Alegre • RS',
         description:
-          'Consultas compartilhadas de puericultura e orientação lúdica às famílias na rede municipal.',
+          'Foram adquiridas com emenda parlamentar 1.500 caixas berço, desde o mês de janeiro de 2026 foram entregues 395 caixas para as Unidades de Saúde.',
         credits: 'Acervo CPPS / SMS POA',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/crianca/saude-crianca-1.jpg'
       },
       {
-        title: 'Acolhimento Jovem nas Unidades Básicas',
+        title: 'Mostra Cultural da Socioeducação',
         date: 'Porto Alegre • RS',
         description:
-          'Escuta sigilosa, protagonismo juvenil e promoção de saúde integral para adolescentes.',
+          'Participação na elaboração do Plano decenal da socieducação, construindo as ações da saúde articuladas com as demais políticas.',
         credits: 'APS Porto Alegre',
         motif: 'prism',
-        imageUrl: '/cpps/fotos/adolescente-jovem-2.jpg'
+        imageUrl: '/cpps/fotos/crianca/saude-crianca-2.jpg'
       }
     ]
   },
@@ -3982,9 +3982,12 @@ export default function CPPSGaleriaPage() {
                 >
                   Resumo das Ações Realizadas
                 </h3>
-                <p className="text-sm text-stone-100 leading-relaxed">
-                  {bannerPolicy.summary}
-                </p>
+               <p
+               style={{ whiteSpace: 'pre-line' }}
+                className="text-sm text-stone-100 leading-relaxed"
+                  >
+                    {bannerPolicy.summary}
+                    </p>
               </div>
 
               <div>
