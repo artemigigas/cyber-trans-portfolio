@@ -532,10 +532,20 @@ const INITIAL_POLICIES: Policy[] = [
         title: 'Visível ao Cuidado',
         date: 'Porto Alegre • RS',
         description:
-          'Capacitação sobre Deficiências ocultas e entrega do colar girasso',
+          'Capacitação sobre Deficiências ocultas e entrega do colar girassol',
         credits: 'Equipe CPPS POA',
         motif: 'circles',
         imageUrl: '/cpps/fotos/pcd/saude-pcd-2.jpg'
+      },
+
+       {
+        title: 'Capacitação CIL',
+        date: 'Porto Alegre • RS',
+        description:
+          'Capacitação nas US sobre direitos da pessoa surda e CIL',
+        credits: 'Equipe CPPS POA',
+        motif: 'circles',
+        imageUrl: '/cpps/fotos/pcd/saude-pcd-3.jpg'
       }
     ]
   },
@@ -672,9 +682,9 @@ const INITIAL_POLICIES: Policy[] = [
     pattern: 'ankara',
     gridSlot: [30, -5.5],
     directive:
-      'Dentre as diversas ações da AT Saúde da Mulher, ao longo de 2026 destacam-se:\n Atualização do protocolo de PN Risco Habitual\n Qualificação das ações de  saúde sexual e reprodutiva  na APS\n Implementação e monitoramento do acesso ao Implante contraceptivo na APS\nQualificação para detecção precoce e rastreamento do Ca de mama\nImplementação do SISCAN na rede prestadores de serviços (mamografia)\nArticulação da rede (primária secundária e terciária) para qualificação da assistência obstétrica no município\nEstabelecimento de fluxos e orientações para atendimentos de mulheres em situação de violência',
+      'Estabelecer diretrizes operacionais e assistenciais para garantir o acesso universal, integral, humanizado e equitativo às ações de promoção, prevenção, diagnóstico, tratamento e reabilitação em saúde das mulheridades, considerando as especificidades de cada ciclo de vida e os marcadores sociais de raça/cor, etnia, orientação sexual, identidade de gênero e condição socioeconômica.',
     summary:
-      'Fortalecimento da linha de cuidado materno-infantil e dos direitos sexuais e reprodutivos, ampliando o acesso ao pré-natal de risco habitual e rastreamento oncológico.',
+      'Dentre as diversas ações da AT Saúde da Mulher, ao longo de 2026 destacam-se:\n • Atualização do protocolo de PN Risco Habitual\n•  Qualificação das ações de  saúde sexual e reprodutiva  na APS\n•  Implementação e monitoramento do acesso ao Implante contraceptivo na APS\n• Qualificação para detecção precoce e rastreamento do CA de mama\n• Implementação do SISCAN na rede prestadores de serviços (mamografia)\n• Articulação da rede (primária secundária e terciária) para qualificação da assistência obstétrica no município\n• Estabelecimento de fluxos e orientações para atendimentos de mulheres em situação de violência',
     highlights: [
       'Implantação e monitoramento do acesso ao Implante contraceptivo na APS',
       'Estabelecimento de fluxos e orientações para atendimentos de mulheres em situação de violência',
@@ -3970,7 +3980,10 @@ export default function CPPSGaleriaPage() {
                 >
                   Diretriz Estratégica
                 </h3>
-                <p className="text-sm text-stone-200/90 leading-relaxed">
+                <p 
+                  style={{ whiteSpace: 'pre-line' }}
+                className="text-sm text-stone-200/90 leading-relaxed">
+                
                   {bannerPolicy.directive}
                 </p>
               </div>
