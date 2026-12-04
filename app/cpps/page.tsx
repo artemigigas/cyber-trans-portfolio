@@ -734,7 +734,7 @@ const INITIAL_POLICIES: Policy[] = [
         title: 'Mostra Cultural da Socioeducação',
         date: 'Porto Alegre • RS',
         description:
-          'Participação na elaboração do Plano decenal da socieducação, construindo as ações da saúde articuladas com as demais políticas.',
+          'Participação na elaboração do Plano decenal da socieducação, construindo as ações da saúde articuladas com as demais políticas com foco em adolescentes em cumprimento de medida no meio aberto',
         credits: 'APS Porto Alegre',
         motif: 'prism',
         imageUrl: '/cpps/fotos/crianca/saude-crianca-2.jpg'
