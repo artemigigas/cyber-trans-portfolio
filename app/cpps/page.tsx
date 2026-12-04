@@ -434,7 +434,7 @@ const INITIAL_POLICIES: Policy[] = [
     summary:
       'Expansão das Práticas Integrativas e Complementares e do uso racional de plantas medicinais no SUS Porto Alegre, qualificando profissionais em auriculoterapia e fitoterapia e fomentando hortos comunitários.',
     highlights: [
-      'Capacitação em Dança Circular para ACS e CAPS da SMS Poa',
+      'Oficina de plantas medicinais, dança circular e terapias indianas para profissionais da rede',
       'Oferta de auriculoterapia, acupuntura e práticas mente-corpo nas US',
       'Cuidado integrativo voltado tanto aos usuários quanto aos trabalhadores do SUS'
     ],
