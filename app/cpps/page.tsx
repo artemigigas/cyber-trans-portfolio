@@ -153,7 +153,7 @@ const NUCLEI: NucleusConfig[] = [
     summary:
       'Fomento a ambientes saudáveis, práticas integrativas, segurança alimentar, acessibilidade e prevenção às doenças e agravos não transmissíveis.',
     highlights: [
-      'Expansão das PICS, hortos medicinais e fitoterapia na Atenção Primária',
+      'Expansão das PICS, hortos medicinais e agulhamento seco na Atenção Primária',
       'Linhas de cuidado de DANTS, vigilância nutricional e aleitamento',
       'Integração intersetorial com a rede escolar via Programa Saúde na Escola'
     ]
@@ -211,7 +211,7 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Qualificação do quesito raça/cor e monitoramento de indicadores de saúde materna e infantil na rede municipal.',
-        credits: 'Equipe Técnica CPPS',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'river',
         imageUrl: '/cpps/fotos/pop-negra/pop-negra-2.jpg'
       }
@@ -242,7 +242,7 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Atendimento multiprofissional in loco, testagem rápida, vacinação e vinculação à rede de cuidados.',
-        credits: 'Equipes eCR / DAPS POA',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'river',
         imageUrl: '/cpps/fotos/pop-rua/pop-rua-1.jpg'
       },
@@ -251,7 +251,7 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Escuta qualificada e garantia de direitos sociais e sanitários para pessoas em situação de rua.',
-        credits: 'Acervo CPPS POA',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/pop-rua/pop-rua-2.jpg'
       }
@@ -278,10 +278,10 @@ const INITIAL_POLICIES: Policy[] = [
     ],
     photos: [
       {
-        title: 'Cuidado Intercultural junto aos Povos Indígenas',
+        title: 'Seminario Povos Indigenas',
         date: 'Porto Alegre • RS',
         description:
-          'Diálogo entre equipes multiprofissionais e lideranças espirituais indígenas.',
+          'Qualificação das equipes que atendem às aldeias de Porto Alegre, com atuação direta nos territórios por meio da articulação interinstitucional entre a SMS e a SESAI.',
         credits: 'Acervo CPPS / SMS POA',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/indigena/saude-indigena-1.jpg'
@@ -291,7 +291,7 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Valorização das hortas tradicionais e cuidado materno-infantil nas comunidades.',
-        credits: 'Equipe Saúde Indígena POA',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'river',
         imageUrl: '/cpps/fotos/indigena/saude-indigena-2.jpg'
       }
@@ -322,18 +322,27 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Rastreamento de tuberculose, saúde mental e acompanhamento clínico contínuo.',
-        credits: 'Equipes PNAISP / SMS POA',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'circles',
         imageUrl: '/cpps/fotos/ppl/saude-ppl-1.jpg'
       },
       {
-        title: 'Articulação de Rede e Saída Segura',
+        title: 'Seminário LGBTQIA+ Diversidade: Garantindo Direitos',
         date: 'Porto Alegre • RS',
         description:
-          'Continuidade do cuidado na transição para as Unidades de Saúde de referência do município.',
-        credits: 'Acervo CPPS POA',
+          'Seminário LGBTQIA+ – Diversidade: Garantindo Direitos: articulação com a Área Técnica Municipal de Saúde LGBTQIA+ para o fortalecimento do acesso e da equidade na rede.',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'river',
         imageUrl: '/cpps/fotos/ppl/saude-ppl-2.jpg'
+      },
+      {
+        title: 'Projeto Saúde Prisional Antirracista em parceria com a SES/RS e a SSPS/RS',
+        date: 'Porto Alegre • RS',
+        description:
+          'Projeto Saúde Prisional Antirracista: articulação conjunta entre SMS, SES/RS e SSPS/RS para o enfrentamento ao racismo institucional.',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
+        motif: 'river',
+        imageUrl: '/cpps/fotos/ppl/saude-ppl-3.jpg'
       }
     ]
   },
@@ -362,7 +371,7 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Formação permanente das equipes de saúde para atendimento humanizado da população LGBTQIAPN+.',
-        credits: 'Acervo CPPS / SMS POA',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'prism',
         imageUrl: '/cpps/fotos/lgbt/saude-lgbt-1.jpg'
       },
@@ -371,7 +380,7 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Prevenção combinada, orientação em saúde e promoção de cidadania no SUS.',
-        credits: 'Equipe CPPS POA',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/lgbt/saude-lgbt-2.jpg'
       }
@@ -411,7 +420,7 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Integração entre saúde, assistência social e associações de migrantes em Porto Alegre.',
-        credits: 'APS Porto Alegre',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/imigrante/saude-imigrantes-2.jpg'
       }
@@ -453,7 +462,7 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Oferta de práticas integrativas para usuários e trabalhadores da Atenção Primária.',
-        credits: 'Rede PICS POA',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'circles',
         imageUrl: '/cpps/fotos/pics/pics-1.jpg'
       }
@@ -472,7 +481,7 @@ const INITIAL_POLICIES: Policy[] = [
     directive:
       'Prevenção e controle das Doenças e Agravos Não Transmissíveis, estímulo à atividade física e ambientes saudáveis.',
     summary:
-      ' Criação do comitê de prevenção de violências, obesidade, fibromialgia e doenças raras, Programa Acesso Mais Seguro: 27 oficinas/revisitas de Plano de Contingência  realizadas pelos grupos de suporte - 25 planos validados -  Curso online de comportamentos mais seguros: 140 participantes concluíram',
+      'Atualização do Plano de Enfrentamento às Violências 2026/2030, obesidade, fibromialgia e doenças raras, Programa Acesso Mais Seguro: 27 oficinas/revisitas de Plano de Contingência  realizadas pelos grupos de suporte - 25 planos validados -  Curso online de comportamentos mais seguros: 140 participantes concluíram',
     highlights: [
       'Grupos Reflexivos de Homens para Prevenção à Violência contra Mulheres e Meninas: projeto piloto desenvolvido junto com a área Técnica da Saúde do Homem',
       'Grupos de atividade física e práticas corporais nas Unidades e Academias da Saúde',
@@ -484,7 +493,7 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Curso de primeiros socorros para profissionais de saúde e educação fisica da rede municipal.',
-        credits: 'Academias da Saúde / SMS POA',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'river',
         imageUrl: '/cpps/fotos/dants/dants-1.jpg'
       },
@@ -493,7 +502,7 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Linha de cuidado integrada para hipertensão e diabetes na Atenção Primária.',
-        credits: 'Acervo CPPS POA',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'circles',
         imageUrl: '/cpps/fotos/dants/dants-2.jpg'
       }
@@ -533,7 +542,7 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Capacitação sobre Deficiências ocultas e entrega do colar girassol',
-        credits: 'Equipe CPPS POA',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'circles',
         imageUrl: '/cpps/fotos/pcd/saude-pcd-2.jpg'
       },
@@ -543,7 +552,7 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Capacitação nas US sobre direitos da pessoa surda e CIL',
-        credits: 'Equipe CPPS POA',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'circles',
         imageUrl: '/cpps/fotos/pcd/saude-pcd-3.jpg'
       }
@@ -574,16 +583,16 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Educação alimentar e nutricional valorizando alimentos in natura e regionais.',
-        credits: 'Acervo CPPS / e-Multi POA',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/nutricao/alimentacao-nutricao-1.jpg'
       },
       {
-        title: 'Vigilância Alimentar e Nutricional na Rede',
+        title: 'Capacitações do manejo do aleitamento materno, introdução da alimentar complementar e saudável e do manejo da obesidade.',
         date: 'Porto Alegre • RS',
         description:
-          'Acompanhamento nutricional desde a gestação até a pessoa idosa em todo o município.',
-        credits: 'SMS Porto Alegre',
+          'As capacitações são voltadas para a qualificação técnica de profissionais de saúde no cuidado nutricional e materno-infantil',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'river',
         imageUrl: '/cpps/fotos/nutricao/alimentacao-nutricao-2.jpg'
       }
@@ -614,7 +623,7 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Aumento de 75% no numero absoluto de ações realizadas de 2021 até o momento',
-        credits: 'PSE / CPPS Porto Alegre',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'prism',
         imageUrl: '/cpps/fotos/pse/pse-1.jpg'
       },
@@ -623,7 +632,7 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Atividades relacionada a saúde bucal nas escolas',
-        credits: 'Acervo CPPS POA',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/pse/pse-2.jpg'
       }
@@ -656,7 +665,7 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Testagem rápida de ISTs com os Motoboys ação alusiva a saúde do homem.',
-        credits: 'Acervo CPPS / SMS POA',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/saude-homem/saude-homem-1.jpg'
       },
@@ -665,7 +674,7 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Busca ativa e educação em saúde voltada aos trabalhadores urbanos em todo o município.',
-        credits: 'APS Porto Alegre',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'circles',
         imageUrl: '/cpps/fotos/saude-homem/saude-homem-2.jpg'
       }
@@ -736,18 +745,27 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Foram adquiridas com emenda parlamentar 1.500 caixas berço, desde o mês de janeiro de 2026 foram entregues 395 caixas para as Unidades de Saúde.',
-        credits: 'Acervo CPPS / SMS POA',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/crianca/saude-crianca-1.jpg'
       },
       {
-        title: 'Mostra Cultural da Socioeducação',
+        title: 'Construção do Plano Decenal da Socioeducação e Mostra Cultural da Socioeducação',
         date: 'Porto Alegre • RS',
         description:
           'Participação na elaboração do Plano decenal da socieducação, construindo as ações da saúde articuladas com as demais políticas com foco em adolescentes em cumprimento de medida no meio aberto',
-        credits: 'APS Porto Alegre',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'prism',
         imageUrl: '/cpps/fotos/crianca/saude-crianca-2.jpg'
+      },
+         {
+        title: 'Capacitação em Puericultura e Desenvolvimento Infantil',
+        date: 'Porto Alegre • RS',
+        description:
+          'Capacitação para os profissionais da rede',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
+        motif: 'prism',
+        imageUrl: '/cpps/fotos/crianca/saude-crianca-3.jpg'
       }
     ]
   },
@@ -763,12 +781,12 @@ const INITIAL_POLICIES: Policy[] = [
     gridSlot: [30, 16],
     directive:
       'Atenção domiciliar às gestantes e crianças na primeira infância, fortalecendo vínculos familiares e o desenvolvimento infantil.',
-    summary:
-      'Atuação intersetorial no território com visitas domiciliares sistemáticas às famílias em situação de vulnerabilidade, articulando saúde, assistência social e educação para o desenvolvimento integral.',
+    summary: 
+    "Nos dois primeiros quadrimestres de 2026, o PIM PIÁ ampliou sua cobertura nos territórios, saltando de 1.738 para 2.180 atendimentos realizados e expandindo o acompanhamento de gestantes de 31 para 42 mulheres.\n\nO ciclo encerra com a contratação de 15 Técnicos de Enfermagem/Visitadores, atingindo 100% da meta de profissionais prevista e fortalecendo a capacidade de cuidado integral às famílias.",
     highlights: [
       'Visitas domiciliares semanais para estímulo ao desenvolvimento neuropsicomotor',
       'Fortalecimento das competências familiares e vínculos afetivos na gestação',
-      'Integração direta entre visitadores do PIM e equipes de Saúde da Família'
+      'Elaboração do Plano Municipal da Primeira Infância'
     ],
     photos: [
       {
@@ -776,7 +794,7 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Atividades lúdicas e fortalecimento de vínculos familiares conduzidos pelas equipes do PIM.',
-        credits: 'PIM / CPPS Porto Alegre',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/pim/pim-1.jpg'
       },
@@ -785,9 +803,18 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Articulação entre Unidades de Saúde, CRAS e escolas de educação infantil nos territórios.',
-        credits: 'Acervo CPPS POA',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'river',
         imageUrl: '/cpps/fotos/pim/pim-2.jpg'
+      },
+      {
+        title: 'Plano Municipal da Primeira Infância',
+        date: 'Porto Alegre • RS',
+        description:
+          'Plano Municipal da Primeira Infância que já está finalizando e aguardando audiência pública',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
+        motif: 'river',
+        imageUrl: '/cpps/fotos/pim/pim-3.jpg'
       }
     ]
   },
@@ -816,7 +843,7 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Ação de alinhamento e integração entre os serviços da RAPS Norte para otimizar o acesso, o acolhimento e a linha de cuidado em saúde mental voltada à pessoa idosa.',
-        credits: 'Acervo CPPS / SMS POA',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/idoso/pessoa-idosa-1.jpg'
       },
@@ -825,7 +852,7 @@ const INITIAL_POLICIES: Policy[] = [
         date: 'Porto Alegre • RS',
         description:
           'Ação social de saúde visual com entrega gratuita de óculos de grau para pacientes já cadastrados, garantindo mais autonomia, conforto e qualidade de vida à população.',
-        credits: 'Equipe CPPS POA',
+        credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'circles',
         imageUrl: '/cpps/fotos/idoso/pessoa-idosa-2.jpg'
       }
