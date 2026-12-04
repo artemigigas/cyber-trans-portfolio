@@ -579,10 +579,10 @@ const INITIAL_POLICIES: Policy[] = [
     ],
     photos: [
       {
-        title: 'Introdução Alimentar Saudável',
+        title: 'Protocolo de cuidado em Nutrição de Porto Alegre',
         date: 'Porto Alegre • RS',
         description:
-          'Educação alimentar e nutricional valorizando alimentos in natura e regionais.',
+          'Protocolo de Cuidado em Nutrição de Porto Alegre: diretrizes técnicas e organização dos fluxos para qualificar a atenção nutricional no SUS',
         credits: 'Acervo CPPS / SMS Porto Alegre',
         motif: 'sunburst',
         imageUrl: '/cpps/fotos/nutricao/alimentacao-nutricao-1.jpg'
@@ -596,6 +596,7 @@ const INITIAL_POLICIES: Policy[] = [
         motif: 'river',
         imageUrl: '/cpps/fotos/nutricao/alimentacao-nutricao-2.jpg'
       }
+    
     ]
   },
   {
