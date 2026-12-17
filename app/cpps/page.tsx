@@ -181,7 +181,7 @@ const INITIAL_POLICIES: Policy[] = [
     id: 'pop-negra',
     nucleus: 'NEQ',
     number: '01',
-    title: 'Saúde da População Negra',
+    title: 'Saúde da População Negra e Quilombola',
     shortTitle: 'População Negra',
     color: '#d97706',
     accent: '#fbbf24',
